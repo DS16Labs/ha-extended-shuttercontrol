@@ -16,10 +16,13 @@
       },
       "evening": {
         "title": "Abend: Schließen",
-        "description": "Wann sollen die Rollläden abends schließen? Zeit-Auslöser stehen oben, mehrere Auslöser sind kombinierbar. Sonne und Helligkeit laufen höchstens einmal pro Abend.",
+        "description": "Wann sollen die Rollläden abends schließen? Mit Arbeitstag-Sensor kannst du für Abende vor Wochenend- und Feiertagen eigene Zeiten festlegen. Mehrere Auslöser sind kombinierbar. Sonne und Helligkeit laufen höchstens einmal pro Abend.",
         "data": {
+          "workday_sensor": "Arbeitstag-Sensor (Workday)",
           "evening_time": "Zu fester Uhrzeit",
+          "evening_time_free": "Zu fester Uhrzeit vor freien Tagen",
           "evening_time_helper": "Auslösezeitpunkt anhand Helfer",
+          "evening_time_helper_free": "Zeit-Helfer vor freien Tagen",
           "evening_schedule": "Zeitplan",
           "evening_helper": "Nachtmodus-Helfer oder Schalter",
           "trigger_sunset": "Bei Sonnenuntergang",
@@ -30,12 +33,17 @@
           "lux_entity": "Helligkeitssensor",
           "lux_threshold": "Schwelle (lx)",
           "earliest": "Frühestens um",
+          "earliest_free": "Frühestens um (vor freien Tagen)",
           "latest": "Spätestens um",
+          "latest_free": "Spätestens um (vor freien Tagen)",
           "go_back": "Zurück zum vorherigen Schritt"
         },
         "data_description": {
+          "workday_sensor": "Optional. Sensor der Workday-Integration: an = Arbeitstag, aus = Wochenende oder Feiertag. Damit gelten an freien Tagen eigene Zeiten. Abends zählt der Folgetag (Frei-Zeiten vor einem freien Tag, also z. B. freitags), morgens der Tag selbst. Gilt auch für 'Morgens öffnen'. Ohne Auskunft des Sensors gilt die Arbeitstag-Zeit.",
           "evening_time": "Schließt täglich zu dieser Uhrzeit. Leer lassen = nicht verwenden.",
+          "evening_time_free": "Nur mit Arbeitstag-Sensor. Ersetzt die feste Uhrzeit am Abend vor einem Wochenend- oder Feiertag. Leer = an diesen Abenden keine feste Uhrzeit.",
           "evening_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Schließt, sobald die Uhrzeit des Helfers erreicht ist.",
+          "evening_time_helper_free": "Nur mit Arbeitstag-Sensor. Zeit-Helfer (nur Uhrzeit) für Abende vor einem Wochenend- oder Feiertag. Leer = an diesen Abenden kein Helfer.",
           "evening_schedule": "Schließt, sobald der Zeitplan einschaltet.",
           "evening_helper": "Schließt, sobald die Entität auf 'an' wechselt. Wird auch für 'Öffnen beim Ausschalten des Nachtmodus-Helfers' verwendet.",
           "trigger_sunset": "Schließt zum Sonnenuntergang plus Versatz.",
@@ -46,34 +54,42 @@
           "lux_entity": "Pflicht, wenn der Helligkeits-Auslöser aktiv ist. Nur zusammen mit diesem Auslöser wählen.",
           "lux_threshold": "Wirkt nur mit 'Bei Dunkelheit (Helligkeit)'.",
           "earliest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Frühere Auslöser werden auf diese Uhrzeit verschoben.",
+          "earliest_free": "Nur mit Arbeitstag-Sensor und Sonnen- oder Helligkeits-Auslöser. Gilt am Abend vor einem freien Tag statt 'Frühestens um'. Leer = dann keine Untergrenze.",
           "latest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Schließt zu dieser Uhrzeit, falls diese Auslöser bis dahin nicht ausgelöst haben.",
+          "latest_free": "Nur mit Arbeitstag-Sensor und Sonnen- oder Helligkeits-Auslöser. Gilt am Abend vor einem freien Tag statt 'Spätestens um'. Leer = dann kein Fallback.",
           "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
         }
       },
       "morning": {
         "title": "Morgens öffnen",
-        "description": "Optionale Öffnung am Morgen. Die Position stellst du im Abschnitt 'Positionen und Fenster' ein.",
+        "description": "Optionale Öffnung am Morgen. Ist im Abschnitt 'Abend: Schließen' ein Arbeitstag-Sensor gewählt, gelten an Wochenend- und Feiertagen die Frei-Felder. Die Position stellst du unter 'Positionen und Fenster' ein.",
         "data": {
           "morning_enabled": "Morgens öffnen aktivieren",
           "morning_time": "Zu fester Uhrzeit",
+          "morning_time_free": "Zu fester Uhrzeit an freien Tagen",
           "morning_time_helper": "Auslösezeitpunkt anhand Helfer",
+          "morning_time_helper_free": "Zeit-Helfer an freien Tagen",
           "morning_schedule": "Zeitplan (öffnet, wenn er endet)",
           "morning_helper_off": "Öffnen beim Ausschalten des Nachtmodus-Helfers",
           "morning_sunrise": "Bei Sonnenaufgang",
           "sunrise_offset": "Versatz zum Sonnenaufgang (Minuten)",
           "morning_earliest": "Frühestens um (Sonnenaufgang)",
+          "morning_earliest_free": "Frühestens um an freien Tagen (Sonnenaufgang)",
           "morning_only_if_closed": "Nur öffnen, wenn geschlossen",
           "go_back": "Zurück zum vorherigen Schritt"
         },
         "data_description": {
           "morning_enabled": "Ohne diesen Schalter werden die Morgen-Auslöser ignoriert.",
           "morning_time": "Öffnet täglich zu dieser Uhrzeit.",
+          "morning_time_free": "Nur mit Arbeitstag-Sensor (Abschnitt 'Abend: Schließen'). Ersetzt die feste Uhrzeit an Wochenend- und Feiertagen. Leer = an diesen Tagen keine feste Uhrzeit.",
           "morning_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Öffnet zur Uhrzeit des Helfers.",
+          "morning_time_helper_free": "Nur mit Arbeitstag-Sensor. Zeit-Helfer (nur Uhrzeit) für Wochenend- und Feiertage. Leer = an diesen Tagen kein Helfer.",
           "morning_schedule": "Öffnet, sobald der Zeitplan ausschaltet.",
           "morning_helper_off": "Öffnet, wenn der Nachtmodus-Helfer aus dem Abschnitt 'Abend: Schließen' ausschaltet. Dort muss ein Helfer gewählt sein.",
           "morning_sunrise": "Öffnet zum Sonnenaufgang plus Versatz.",
           "sunrise_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenaufgang'.",
           "morning_earliest": "Nur mit 'Bei Sonnenaufgang'. Ein früherer Sonnenaufgang wird auf diese Uhrzeit verschoben.",
+          "morning_earliest_free": "Nur mit Arbeitstag-Sensor und 'Bei Sonnenaufgang'. Gilt an Wochenend- und Feiertagen statt 'Frühestens um'. Leer = dann keine Untergrenze.",
           "morning_only_if_closed": "Rollläden, die du von Hand weiter geöffnet hast als die Lüftungsposition, bleiben unberührt.",
           "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
         }
@@ -163,6 +179,9 @@
       "tilt_without_follow": "Diese Option wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder diese abschalten.",
       "wind_no_speed": "Diese Wetter-Entität liefert keine Windgeschwindigkeit. Bitte eine andere Quelle wählen.",
       "wind_not_numeric": "Dieser Sensor liefert keinen Zahlenwert. Bitte einen Windgeschwindigkeits-Sensor wählen.",
+      "free_needs_workday": "Dieses Feld wirkt nur mit Arbeitstag-Sensor (Abschnitt 'Abend: Schließen'). Sensor wählen oder Feld leeren.",
+      "workday_needed_for_morning": "'Morgens öffnen' nutzt Zeiten für freie Tage. Arbeitstag-Sensor wählen oder dort die Frei-Felder leeren.",
+      "not_workday_sensor": "Das ist kein Sensor der Workday-Integration. Bitte den Arbeitstag-Sensor von Workday wählen.",
       "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
       "next_step_failed": "Der nächste Schritt '{step}' konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
     },
@@ -196,10 +215,13 @@
       },
       "evening": {
         "title": "Abend: Schließen",
-        "description": "Wann sollen die Rollläden abends schließen? Zeit-Auslöser stehen oben, mehrere Auslöser sind kombinierbar. Sonne und Helligkeit laufen höchstens einmal pro Abend.",
+        "description": "Wann sollen die Rollläden abends schließen? Mit Arbeitstag-Sensor kannst du für Abende vor Wochenend- und Feiertagen eigene Zeiten festlegen. Mehrere Auslöser sind kombinierbar. Sonne und Helligkeit laufen höchstens einmal pro Abend.",
         "data": {
+          "workday_sensor": "Arbeitstag-Sensor (Workday)",
           "evening_time": "Zu fester Uhrzeit",
+          "evening_time_free": "Zu fester Uhrzeit vor freien Tagen",
           "evening_time_helper": "Auslösezeitpunkt anhand Helfer",
+          "evening_time_helper_free": "Zeit-Helfer vor freien Tagen",
           "evening_schedule": "Zeitplan",
           "evening_helper": "Nachtmodus-Helfer oder Schalter",
           "trigger_sunset": "Bei Sonnenuntergang",
@@ -210,11 +232,16 @@
           "lux_entity": "Helligkeitssensor",
           "lux_threshold": "Schwelle (lx)",
           "earliest": "Frühestens um",
-          "latest": "Spätestens um"
+          "earliest_free": "Frühestens um (vor freien Tagen)",
+          "latest": "Spätestens um",
+          "latest_free": "Spätestens um (vor freien Tagen)"
         },
         "data_description": {
+          "workday_sensor": "Optional. Sensor der Workday-Integration: an = Arbeitstag, aus = Wochenende oder Feiertag. Damit gelten an freien Tagen eigene Zeiten. Abends zählt der Folgetag (Frei-Zeiten vor einem freien Tag, also z. B. freitags), morgens der Tag selbst. Gilt auch für 'Morgens öffnen'. Ohne Auskunft des Sensors gilt die Arbeitstag-Zeit.",
           "evening_time": "Schließt täglich zu dieser Uhrzeit. Leer lassen = nicht verwenden.",
+          "evening_time_free": "Nur mit Arbeitstag-Sensor. Ersetzt die feste Uhrzeit am Abend vor einem Wochenend- oder Feiertag. Leer = an diesen Abenden keine feste Uhrzeit.",
           "evening_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Schließt, sobald die Uhrzeit des Helfers erreicht ist.",
+          "evening_time_helper_free": "Nur mit Arbeitstag-Sensor. Zeit-Helfer (nur Uhrzeit) für Abende vor einem Wochenend- oder Feiertag. Leer = an diesen Abenden kein Helfer.",
           "evening_schedule": "Schließt, sobald der Zeitplan einschaltet.",
           "evening_helper": "Schließt, sobald die Entität auf 'an' wechselt. Wird auch für 'Öffnen beim Ausschalten des Nachtmodus-Helfers' verwendet.",
           "trigger_sunset": "Schließt zum Sonnenuntergang plus Versatz.",
@@ -225,32 +252,40 @@
           "lux_entity": "Pflicht, wenn der Helligkeits-Auslöser aktiv ist. Nur zusammen mit diesem Auslöser wählen.",
           "lux_threshold": "Wirkt nur mit 'Bei Dunkelheit (Helligkeit)'.",
           "earliest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Frühere Auslöser werden auf diese Uhrzeit verschoben.",
-          "latest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Schließt zu dieser Uhrzeit, falls diese Auslöser bis dahin nicht ausgelöst haben."
+          "earliest_free": "Nur mit Arbeitstag-Sensor und Sonnen- oder Helligkeits-Auslöser. Gilt am Abend vor einem freien Tag statt 'Frühestens um'. Leer = dann keine Untergrenze.",
+          "latest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Schließt zu dieser Uhrzeit, falls diese Auslöser bis dahin nicht ausgelöst haben.",
+          "latest_free": "Nur mit Arbeitstag-Sensor und Sonnen- oder Helligkeits-Auslöser. Gilt am Abend vor einem freien Tag statt 'Spätestens um'. Leer = dann kein Fallback."
         }
       },
       "morning": {
         "title": "Morgens öffnen",
-        "description": "Optionale Öffnung am Morgen. Die Position stellst du im Abschnitt 'Positionen und Fenster' ein.",
+        "description": "Optionale Öffnung am Morgen. Ist im Abschnitt 'Abend: Schließen' ein Arbeitstag-Sensor gewählt, gelten an Wochenend- und Feiertagen die Frei-Felder. Die Position stellst du unter 'Positionen und Fenster' ein.",
         "data": {
           "morning_enabled": "Morgens öffnen aktivieren",
           "morning_time": "Zu fester Uhrzeit",
+          "morning_time_free": "Zu fester Uhrzeit an freien Tagen",
           "morning_time_helper": "Auslösezeitpunkt anhand Helfer",
+          "morning_time_helper_free": "Zeit-Helfer an freien Tagen",
           "morning_schedule": "Zeitplan (öffnet, wenn er endet)",
           "morning_helper_off": "Öffnen beim Ausschalten des Nachtmodus-Helfers",
           "morning_sunrise": "Bei Sonnenaufgang",
           "sunrise_offset": "Versatz zum Sonnenaufgang (Minuten)",
           "morning_earliest": "Frühestens um (Sonnenaufgang)",
+          "morning_earliest_free": "Frühestens um an freien Tagen (Sonnenaufgang)",
           "morning_only_if_closed": "Nur öffnen, wenn geschlossen"
         },
         "data_description": {
           "morning_enabled": "Ohne diesen Schalter werden die Morgen-Auslöser ignoriert.",
           "morning_time": "Öffnet täglich zu dieser Uhrzeit.",
+          "morning_time_free": "Nur mit Arbeitstag-Sensor (Abschnitt 'Abend: Schließen'). Ersetzt die feste Uhrzeit an Wochenend- und Feiertagen. Leer = an diesen Tagen keine feste Uhrzeit.",
           "morning_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Öffnet zur Uhrzeit des Helfers.",
+          "morning_time_helper_free": "Nur mit Arbeitstag-Sensor. Zeit-Helfer (nur Uhrzeit) für Wochenend- und Feiertage. Leer = an diesen Tagen kein Helfer.",
           "morning_schedule": "Öffnet, sobald der Zeitplan ausschaltet.",
           "morning_helper_off": "Öffnet, wenn der Nachtmodus-Helfer aus dem Abschnitt 'Abend: Schließen' ausschaltet. Dort muss ein Helfer gewählt sein.",
           "morning_sunrise": "Öffnet zum Sonnenaufgang plus Versatz.",
           "sunrise_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenaufgang'.",
           "morning_earliest": "Nur mit 'Bei Sonnenaufgang'. Ein früherer Sonnenaufgang wird auf diese Uhrzeit verschoben.",
+          "morning_earliest_free": "Nur mit Arbeitstag-Sensor und 'Bei Sonnenaufgang'. Gilt an Wochenend- und Feiertagen statt 'Frühestens um'. Leer = dann keine Untergrenze.",
           "morning_only_if_closed": "Rollläden, die du von Hand weiter geöffnet hast als die Lüftungsposition, bleiben unberührt."
         }
       },
@@ -335,6 +370,9 @@
       "tilt_without_follow": "Diese Option wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder diese abschalten.",
       "wind_no_speed": "Diese Wetter-Entität liefert keine Windgeschwindigkeit. Bitte eine andere Quelle wählen.",
       "wind_not_numeric": "Dieser Sensor liefert keinen Zahlenwert. Bitte einen Windgeschwindigkeits-Sensor wählen.",
+      "free_needs_workday": "Dieses Feld wirkt nur mit Arbeitstag-Sensor (Abschnitt 'Abend: Schließen'). Sensor wählen oder Feld leeren.",
+      "workday_needed_for_morning": "'Morgens öffnen' nutzt Zeiten für freie Tage. Arbeitstag-Sensor wählen oder dort die Frei-Felder leeren.",
+      "not_workday_sensor": "Das ist kein Sensor der Workday-Integration. Bitte den Arbeitstag-Sensor von Workday wählen.",
       "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
       "next_step_failed": "Der nächste Schritt '{step}' konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
     },
@@ -408,6 +446,13 @@
               "latest": "Spätestens-Uhrzeit"
             }
           },
+          "day_type": {
+            "name": "Tagesart",
+            "state": {
+              "workday": "Arbeitstag",
+              "free": "Wochenende oder Feiertag"
+            }
+          },
           "unpredictable_triggers": {
             "name": "Zusätzliche, nicht planbare Auslöser"
           }
@@ -427,6 +472,13 @@
               "elevation": "Sonnenhöhe",
               "sunrise": "Sonnenaufgang",
               "latest": "Spätestens-Uhrzeit"
+            }
+          },
+          "day_type": {
+            "name": "Tagesart",
+            "state": {
+              "workday": "Arbeitstag",
+              "free": "Wochenende oder Feiertag"
             }
           },
           "unpredictable_triggers": {

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "extended_shuttercontrol"
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 PUBLISHER = "DS16Labs"
 EVENT_FINISHED = f"{DOMAIN}_finished"
 EVENT_STORM = f"{DOMAIN}_storm"
@@ -14,9 +14,14 @@ PHASE_MORNING = "morning"
 CONF_COVERS = "covers"
 CONF_WINDOW_SENSORS = "window_sensors"
 
+# Tagesart: Workday-Sensor (aus = Wochenende oder Feiertag)
+CONF_WORKDAY_SENSOR = "workday_sensor"
+
 # Abend: Ausloeser
 CONF_EVENING_TIME = "evening_time"
 CONF_EVENING_TIME_HELPER = "evening_time_helper"
+CONF_EVENING_TIME_FREE = "evening_time_free"
+CONF_EVENING_TIME_HELPER_FREE = "evening_time_helper_free"
 CONF_EVENING_SCHEDULE = "evening_schedule"
 CONF_EVENING_HELPER = "evening_helper"
 CONF_TRIGGER_SUNSET = "trigger_sunset"
@@ -28,16 +33,21 @@ CONF_LUX_ENTITY = "lux_entity"
 CONF_LUX_THRESHOLD = "lux_threshold"
 CONF_EARLIEST = "earliest"
 CONF_LATEST = "latest"
+CONF_EARLIEST_FREE = "earliest_free"
+CONF_LATEST_FREE = "latest_free"
 
 # Morgen
 CONF_MORNING_ENABLED = "morning_enabled"
 CONF_MORNING_TIME = "morning_time"
 CONF_MORNING_TIME_HELPER = "morning_time_helper"
+CONF_MORNING_TIME_FREE = "morning_time_free"
+CONF_MORNING_TIME_HELPER_FREE = "morning_time_helper_free"
 CONF_MORNING_SCHEDULE = "morning_schedule"
 CONF_MORNING_HELPER_OFF = "morning_helper_off"
 CONF_MORNING_SUNRISE = "morning_sunrise"
 CONF_SUNRISE_OFFSET = "sunrise_offset"
 CONF_MORNING_EARLIEST = "morning_earliest"
+CONF_MORNING_EARLIEST_FREE = "morning_earliest_free"
 CONF_MORNING_ONLY_IF_CLOSED = "morning_only_if_closed"
 
 # Positionen und Fenster
@@ -94,10 +104,14 @@ DEFAULTS: dict = {
 OPTIONAL_KEYS = {
     "covers": (),
     "evening": (
-        CONF_EVENING_TIME, CONF_EVENING_TIME_HELPER, CONF_EVENING_SCHEDULE,
-        CONF_EVENING_HELPER, CONF_LUX_ENTITY, CONF_EARLIEST, CONF_LATEST,
+        CONF_WORKDAY_SENSOR, CONF_EVENING_TIME, CONF_EVENING_TIME_FREE, CONF_EVENING_TIME_HELPER,
+        CONF_EVENING_TIME_HELPER_FREE, CONF_EVENING_SCHEDULE, CONF_EVENING_HELPER, CONF_LUX_ENTITY,
+        CONF_EARLIEST, CONF_EARLIEST_FREE, CONF_LATEST, CONF_LATEST_FREE,
     ),
-    "morning": (CONF_MORNING_TIME, CONF_MORNING_TIME_HELPER, CONF_MORNING_SCHEDULE, CONF_MORNING_EARLIEST),
+    "morning": (
+        CONF_MORNING_TIME, CONF_MORNING_TIME_FREE, CONF_MORNING_TIME_HELPER, CONF_MORNING_TIME_HELPER_FREE,
+        CONF_MORNING_SCHEDULE, CONF_MORNING_EARLIEST, CONF_MORNING_EARLIEST_FREE,
+    ),
     "behavior": (CONF_GNAT_EXCLUDE, CONF_NOTIFY_TARGETS),
     "extras": (CONF_PRESENCE_ENTITIES, CONF_PAUSE_ENTITIES, CONF_WIND_ENTITY),
 }

@@ -3,7 +3,7 @@
 # Extended ShutterControl
 
 Zentrale Rollladensteuerung für Abend und Morgen als Home Assistant Integration.
-Herausgeber: **DS16Labs**. Version **1.2.2**. Benötigt Home Assistant 2025.3 oder neuer
+Herausgeber: **DS16Labs**. Version **1.3.0**. Benötigt Home Assistant 2025.3 oder neuer
 (das Integrations-Icon erscheint ab 2026.3).
 
 ## Installation
@@ -43,6 +43,26 @@ lösen immer aus.
 ### Morgens öffnen (optional)
 Fester Zeitpunkt, Zeit-Helfer, Ende eines Zeitplans, Ausschalten des Nachtmodus-Helfers, Sonnenaufgang mit
 Versatz und "Frühestens". Option "Nur öffnen, wenn geschlossen" lässt von Hand geöffnete Rollläden in Ruhe.
+
+### Arbeitstage, Wochenenden und Feiertage
+Mit einem Sensor der Home-Assistant-Integration [Workday](https://www.home-assistant.io/integrations/workday/)
+gelten an freien Tagen eigene Zeiten. Wochenenden und Feiertage werden gleich behandelt.
+
+1. Workday einrichten: Einstellungen, Geräte & Dienste, Integration hinzufügen, "Workday". Land und Bundesland
+   wählen, Arbeitstage Montag bis Freitag. Eigene freie Tage wie Urlaub lassen sich dort ergänzen.
+2. In Extended ShutterControl unter "Abend: Schließen" den Arbeitstag-Sensor wählen.
+3. Die Felder "vor freien Tagen" (Abend) und "an freien Tagen" (Morgen) ausfüllen.
+
+| | Arbeitstag | Freier Tag |
+| --- | --- | --- |
+| Abend | feste Uhrzeit, Zeit-Helfer, Frühestens, Spätestens | eigene Werte am Abend **vor** einem freien Tag, also z. B. freitags, samstags und vor Feiertagen |
+| Morgen | feste Uhrzeit, Zeit-Helfer, Frühestens | eigene Werte **am** freien Tag selbst |
+
+- Ein leeres Frei-Feld bedeutet: An freien Tagen wird dieser Auslöser nicht verwendet.
+- Sonnenuntergang, Sonnenhöhe, Helligkeit, Sonnenaufgang, Zeitpläne und der Nachtmodus-Helfer gelten an allen
+  Tagen. "Frühestens" und "Spätestens" begrenzen sie je nach Tagesart.
+- Gibt der Sensor keine Auskunft, gilt die Arbeitstag-Zeit und das Protokoll enthält eine Warnung.
+- Die Sensoren "Nächstes Schließen" und "Nächstes Öffnen" zeigen im Attribut "Tagesart", welche Zeiten gelten.
 
 ### Positionen und Fenster
 - Positionen für geschlossen, Lüftung und geöffnet sind einstellbar (0 % = zu, 100 % = offen).
@@ -96,7 +116,7 @@ Sie stehen bei den Zeit-Sensoren im Attribut "Zusätzliche, nicht planbare Ausl�
 ## Events
 
 - `extended_shuttercontrol_finished` nach jedem Lauf, mit `phase`, `reason`, `moved`, `ventilation`,
-  `lockout_waiting`, `skipped`, `failed`, `vacation_mode`.
+  `lockout_waiting`, `skipped`, `failed`, `vacation_mode` und `free_day` (nur mit Arbeitstag-Sensor).
 - `extended_shuttercontrol_storm` beim Sturmschutz, mit `moved` und `mode`.
 
 Beispiel für eine Benachrichtigung:
@@ -128,6 +148,13 @@ mode: single
   Diagnose-Datei und Protokollauszug (Filter `extended_shuttercontrol`).
 
 ## Änderungen
+
+**1.3.0**
+- Neu: Eigene Schließ- und Öffnungszeiten für Wochenenden und Feiertage über einen Workday-Sensor.
+  Abends gelten sie vor einem freien Tag, morgens am freien Tag. Ohne Auskunft des Sensors gilt die
+  Arbeitstag-Zeit.
+- Neu: Attribut "Tagesart" an den Sensoren "Nächstes Schließen" und "Nächstes Öffnen", Feld `free_day` im
+  Ereignis `extended_shuttercontrol_finished`.
 
 **1.2.2** Erste Veröffentlichung.
 

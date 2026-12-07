@@ -16,10 +16,13 @@
       },
       "evening": {
         "title": "Evening: closing",
-        "description": "When should the shutters close in the evening? Time triggers come first, triggers can be combined. Sun and illuminance run at most once per evening.",
+        "description": "When should the shutters close in the evening? With a workday sensor you can set separate times for evenings before weekend days and holidays. Triggers can be combined. Sun and illuminance run at most once per evening.",
         "data": {
+          "workday_sensor": "Workday sensor",
           "evening_time": "At a fixed time",
+          "evening_time_free": "At a fixed time before free days",
           "evening_time_helper": "Trigger time from helper",
+          "evening_time_helper_free": "Time helper before free days",
           "evening_schedule": "Schedule",
           "evening_helper": "Night mode helper or switch",
           "trigger_sunset": "At sunset",
@@ -30,12 +33,17 @@
           "lux_entity": "Illuminance sensor",
           "lux_threshold": "Threshold (lx)",
           "earliest": "Not before",
+          "earliest_free": "Not before (before free days)",
           "latest": "Not after",
+          "latest_free": "Not after (before free days)",
           "go_back": "Back to previous step"
         },
         "data_description": {
+          "workday_sensor": "Optional. Sensor of the Workday integration: on = workday, off = weekend or holiday. Free days then use their own times. In the evening the next day counts (free-day times before a free day, e.g. on Fridays), in the morning the day itself. Also used for 'Morning opening'. Without information from the sensor the workday time applies.",
           "evening_time": "Closes daily at this time. Leave empty to disable.",
+          "evening_time_free": "Only with a workday sensor. Replaces the fixed time on evenings before a weekend day or holiday. Empty = no fixed time on those evenings.",
           "evening_time_helper": "Time helper (input_datetime, time only). Closes when the helper's time is reached.",
+          "evening_time_helper_free": "Only with a workday sensor. Time helper (time only) for evenings before a weekend day or holiday. Empty = no helper on those evenings.",
           "evening_schedule": "Closes when the schedule turns on.",
           "evening_helper": "Closes when the entity turns on. Also used for 'Open when night mode helper turns off'.",
           "trigger_sunset": "Closes at sunset plus offset.",
@@ -46,34 +54,42 @@
           "lux_entity": "Required if the illuminance trigger is on. Only select it together with that trigger.",
           "lux_threshold": "Only used with 'On darkness (illuminance)'.",
           "earliest": "Only with sunset, elevation or illuminance. Earlier triggers are postponed to this time.",
+          "earliest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not before' on evenings before a free day. Empty = no lower limit then.",
           "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet.",
+          "latest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not after' on evenings before a free day. Empty = no fallback then.",
           "go_back": "Enable and submit to go back. Entries on this page are kept."
         }
       },
       "morning": {
         "title": "Morning opening",
-        "description": "Optional morning opening. Set the position in 'Positions and windows'.",
+        "description": "Optional morning opening. If a workday sensor is selected in 'Evening: closing', the free-day fields apply on weekend days and holidays. Set the position in 'Positions and windows'.",
         "data": {
           "morning_enabled": "Enable morning opening",
           "morning_time": "At a fixed time",
+          "morning_time_free": "At a fixed time on free days",
           "morning_time_helper": "Trigger time from helper",
+          "morning_time_helper_free": "Time helper on free days",
           "morning_schedule": "Schedule (opens when it ends)",
           "morning_helper_off": "Open when night mode helper turns off",
           "morning_sunrise": "At sunrise",
           "sunrise_offset": "Sunrise offset (minutes)",
           "morning_earliest": "Not before (sunrise)",
+          "morning_earliest_free": "Not before on free days (sunrise)",
           "morning_only_if_closed": "Only open if closed",
           "go_back": "Back to previous step"
         },
         "data_description": {
           "morning_enabled": "Without this switch the morning triggers are ignored.",
           "morning_time": "Opens daily at this time.",
+          "morning_time_free": "Only with a workday sensor (section 'Evening: closing'). Replaces the fixed time on weekend days and holidays. Empty = no fixed time on those days.",
           "morning_time_helper": "Time helper (input_datetime, time only). Opens at the helper's time.",
+          "morning_time_helper_free": "Only with a workday sensor. Time helper (time only) for weekend days and holidays. Empty = no helper on those days.",
           "morning_schedule": "Opens when the schedule turns off.",
           "morning_helper_off": "Opens when the night mode helper from 'Evening: closing' turns off. A helper must be selected there.",
           "morning_sunrise": "Opens at sunrise plus offset.",
           "sunrise_offset": "Negative = before, positive = after. Only used with 'At sunrise'.",
           "morning_earliest": "Only with 'At sunrise'. An earlier sunrise is postponed to this time.",
+          "morning_earliest_free": "Only with a workday sensor and 'At sunrise'. Replaces 'Not before' on weekend days and holidays. Empty = no lower limit then.",
           "morning_only_if_closed": "Shutters you opened by hand beyond the vent position are left alone.",
           "go_back": "Enable and submit to go back. Entries on this page are kept."
         }
@@ -163,6 +179,9 @@
       "tilt_without_follow": "This option only works with 'React to window changes'. Turn that on or turn this off.",
       "wind_no_speed": "This weather entity provides no wind speed. Please select another source.",
       "wind_not_numeric": "This sensor provides no numeric value. Please select a wind speed sensor.",
+      "free_needs_workday": "This field only works with a workday sensor (section 'Evening: closing'). Select a sensor or clear the field.",
+      "workday_needed_for_morning": "'Morning opening' uses times for free days. Select a workday sensor or clear the free-day fields there.",
+      "not_workday_sensor": "This is not a sensor of the Workday integration. Please select the Workday sensor.",
       "unknown": "Unexpected error: {error}. Your input was not saved. Details are in the log.",
       "next_step_failed": "The next step '{step}' could not be opened: {error}. Your input on this page is saved."
     },
@@ -196,10 +215,13 @@
       },
       "evening": {
         "title": "Evening: closing",
-        "description": "When should the shutters close in the evening? Time triggers come first, triggers can be combined. Sun and illuminance run at most once per evening.",
+        "description": "When should the shutters close in the evening? With a workday sensor you can set separate times for evenings before weekend days and holidays. Triggers can be combined. Sun and illuminance run at most once per evening.",
         "data": {
+          "workday_sensor": "Workday sensor",
           "evening_time": "At a fixed time",
+          "evening_time_free": "At a fixed time before free days",
           "evening_time_helper": "Trigger time from helper",
+          "evening_time_helper_free": "Time helper before free days",
           "evening_schedule": "Schedule",
           "evening_helper": "Night mode helper or switch",
           "trigger_sunset": "At sunset",
@@ -210,11 +232,16 @@
           "lux_entity": "Illuminance sensor",
           "lux_threshold": "Threshold (lx)",
           "earliest": "Not before",
-          "latest": "Not after"
+          "earliest_free": "Not before (before free days)",
+          "latest": "Not after",
+          "latest_free": "Not after (before free days)"
         },
         "data_description": {
+          "workday_sensor": "Optional. Sensor of the Workday integration: on = workday, off = weekend or holiday. Free days then use their own times. In the evening the next day counts (free-day times before a free day, e.g. on Fridays), in the morning the day itself. Also used for 'Morning opening'. Without information from the sensor the workday time applies.",
           "evening_time": "Closes daily at this time. Leave empty to disable.",
+          "evening_time_free": "Only with a workday sensor. Replaces the fixed time on evenings before a weekend day or holiday. Empty = no fixed time on those evenings.",
           "evening_time_helper": "Time helper (input_datetime, time only). Closes when the helper's time is reached.",
+          "evening_time_helper_free": "Only with a workday sensor. Time helper (time only) for evenings before a weekend day or holiday. Empty = no helper on those evenings.",
           "evening_schedule": "Closes when the schedule turns on.",
           "evening_helper": "Closes when the entity turns on. Also used for 'Open when night mode helper turns off'.",
           "trigger_sunset": "Closes at sunset plus offset.",
@@ -225,32 +252,40 @@
           "lux_entity": "Required if the illuminance trigger is on. Only select it together with that trigger.",
           "lux_threshold": "Only used with 'On darkness (illuminance)'.",
           "earliest": "Only with sunset, elevation or illuminance. Earlier triggers are postponed to this time.",
-          "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet."
+          "earliest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not before' on evenings before a free day. Empty = no lower limit then.",
+          "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet.",
+          "latest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not after' on evenings before a free day. Empty = no fallback then."
         }
       },
       "morning": {
         "title": "Morning opening",
-        "description": "Optional morning opening. Set the position in 'Positions and windows'.",
+        "description": "Optional morning opening. If a workday sensor is selected in 'Evening: closing', the free-day fields apply on weekend days and holidays. Set the position in 'Positions and windows'.",
         "data": {
           "morning_enabled": "Enable morning opening",
           "morning_time": "At a fixed time",
+          "morning_time_free": "At a fixed time on free days",
           "morning_time_helper": "Trigger time from helper",
+          "morning_time_helper_free": "Time helper on free days",
           "morning_schedule": "Schedule (opens when it ends)",
           "morning_helper_off": "Open when night mode helper turns off",
           "morning_sunrise": "At sunrise",
           "sunrise_offset": "Sunrise offset (minutes)",
           "morning_earliest": "Not before (sunrise)",
+          "morning_earliest_free": "Not before on free days (sunrise)",
           "morning_only_if_closed": "Only open if closed"
         },
         "data_description": {
           "morning_enabled": "Without this switch the morning triggers are ignored.",
           "morning_time": "Opens daily at this time.",
+          "morning_time_free": "Only with a workday sensor (section 'Evening: closing'). Replaces the fixed time on weekend days and holidays. Empty = no fixed time on those days.",
           "morning_time_helper": "Time helper (input_datetime, time only). Opens at the helper's time.",
+          "morning_time_helper_free": "Only with a workday sensor. Time helper (time only) for weekend days and holidays. Empty = no helper on those days.",
           "morning_schedule": "Opens when the schedule turns off.",
           "morning_helper_off": "Opens when the night mode helper from 'Evening: closing' turns off. A helper must be selected there.",
           "morning_sunrise": "Opens at sunrise plus offset.",
           "sunrise_offset": "Negative = before, positive = after. Only used with 'At sunrise'.",
           "morning_earliest": "Only with 'At sunrise'. An earlier sunrise is postponed to this time.",
+          "morning_earliest_free": "Only with a workday sensor and 'At sunrise'. Replaces 'Not before' on weekend days and holidays. Empty = no lower limit then.",
           "morning_only_if_closed": "Shutters you opened by hand beyond the vent position are left alone."
         }
       },
@@ -335,6 +370,9 @@
       "tilt_without_follow": "This option only works with 'React to window changes'. Turn that on or turn this off.",
       "wind_no_speed": "This weather entity provides no wind speed. Please select another source.",
       "wind_not_numeric": "This sensor provides no numeric value. Please select a wind speed sensor.",
+      "free_needs_workday": "This field only works with a workday sensor (section 'Evening: closing'). Select a sensor or clear the field.",
+      "workday_needed_for_morning": "'Morning opening' uses times for free days. Select a workday sensor or clear the free-day fields there.",
+      "not_workday_sensor": "This is not a sensor of the Workday integration. Please select the Workday sensor.",
       "unknown": "Unexpected error: {error}. Your input was not saved. Details are in the log.",
       "next_step_failed": "The next step '{step}' could not be opened: {error}. Your input on this page is saved."
     },
@@ -408,6 +446,13 @@
               "latest": "Not-after time"
             }
           },
+          "day_type": {
+            "name": "Day type",
+            "state": {
+              "workday": "Workday",
+              "free": "Weekend or holiday"
+            }
+          },
           "unpredictable_triggers": {
             "name": "Additional unpredictable triggers"
           }
@@ -427,6 +472,13 @@
               "elevation": "Sun elevation",
               "sunrise": "Sunrise",
               "latest": "Not-after time"
+            }
+          },
+          "day_type": {
+            "name": "Day type",
+            "state": {
+              "workday": "Workday",
+              "free": "Weekend or holiday"
             }
           },
           "unpredictable_triggers": {

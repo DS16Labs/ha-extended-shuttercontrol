@@ -57,6 +57,18 @@ _CLOSED = {"off", "closed", "false"}
 _TILTED = {"tilted", "tilt", "gekippt", "kipp"}
 _INVALID = (STATE_UNAVAILABLE, STATE_UNKNOWN)
 _RANK = {"closed": 0, "tilted": 1, "open": 2}
+DAYTYPE_DAYS = 4  # so viele Tage ab heute wird die Tagesart vorab abgefragt
+
+# Felder je Phase und Tagesart: (Arbeitstag, freier Tag)
+_FIELDS = {
+    (k.PHASE_EVENING, "time"): (k.CONF_EVENING_TIME, k.CONF_EVENING_TIME_FREE),
+    (k.PHASE_EVENING, "helper"): (k.CONF_EVENING_TIME_HELPER, k.CONF_EVENING_TIME_HELPER_FREE),
+    (k.PHASE_EVENING, "earliest"): (k.CONF_EARLIEST, k.CONF_EARLIEST_FREE),
+    (k.PHASE_EVENING, "latest"): (k.CONF_LATEST, k.CONF_LATEST_FREE),
+    (k.PHASE_MORNING, "time"): (k.CONF_MORNING_TIME, k.CONF_MORNING_TIME_FREE),
+    (k.PHASE_MORNING, "helper"): (k.CONF_MORNING_TIME_HELPER, k.CONF_MORNING_TIME_HELPER_FREE),
+    (k.PHASE_MORNING, "earliest"): (k.CONF_MORNING_EARLIEST, k.CONF_MORNING_EARLIEST_FREE),
+}
 
 
 @dataclass
@@ -83,6 +95,7 @@ class _Event:
     reason: str
     scheduled: bool  # vom internen Planer auszuloesen (feste Uhrzeit, Zeit-Helfer, Spaetestens)
     dynamic: bool
+    free: bool = False  # Zeiten fuer freie Tage (Wochenende oder Feiertag) gelten
 
 
 def parse_time(raw: Any) -> time | None:
@@ -134,6 +147,8 @@ class ShutterController:
         self._listeners: set[CALLBACK_TYPE] = set()
         self._notice_unsub: CALLBACK_TYPE | None = None
         self._notice_sent = False
+        self._free: dict[date, bool] = {}  # Tagesart-Zwischenspeicher: True = freier Tag
+        self._daytype_warned: date | None = None
         self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, store_key(entry.entry_id))
 
     # ------------------------------------------------------------------ Basis
@@ -261,6 +276,8 @@ class ShutterController:
         if planning:  # Aenderungen an Zeit-Helfern und Zeitplaenen verschieben die Planung
             self._track(sorted(set(planning)), lambda _event: self._reschedule())
         self._track(self.windows(), self._handle_window)
+        if o.get(k.CONF_WORKDAY_SENSOR):
+            self._track([o[k.CONF_WORKDAY_SENSOR]], lambda _event: self._spawn(self._async_update_daytypes(), "daytypes"))
         if o.get(k.CONF_PAUSE_ENTITIES):
             self._track(list(o[k.CONF_PAUSE_ENTITIES]), self._handle_pause)
         if o.get(k.CONF_WIND_ENTITY):
@@ -271,6 +288,8 @@ class ShutterController:
             self._unsubs.append(h.bus.async_listen("mobile_app_notification_action", self._handle_notice_action))
         self._unsubs.append(async_at_started(h, self._async_on_started))
         self._reschedule()
+        if o.get(k.CONF_WORKDAY_SENSOR):
+            self._spawn(self._async_update_daytypes(), "daytypes")
 
     def _track(self, entities: list[str], handler: Callable[..., None]) -> None:
         if entities:
@@ -279,7 +298,10 @@ class ShutterController:
     async def _async_on_started(self, _hass: HomeAssistant) -> None:
         """Nach dem Start: fehlende Entitaeten melden, Planung und Aussperrsicherung pruefen."""
         self.check_missing_entities()
-        self._reschedule()
+        if self.options.get(k.CONF_WORKDAY_SENSOR):
+            await self._async_update_daytypes()
+        else:
+            self._reschedule()
         if self._pending:
             self._spawn(self._async_window_changed(), "startup_lockout")
 
@@ -365,9 +387,11 @@ class ShutterController:
             "last_reason": self.last_reason,
             "last_result": self.last_result,
             "next_events": {
-                p: ({"when": e.when.isoformat(), "reason": e.reason} if e else None) for p, e in self.next_events.items()
+                p: ({"when": e.when.isoformat(), "reason": e.reason, "free": e.free} if e else None)
+                for p, e in self.next_events.items()
             },
             "unpredictable": self.unpredictable,
+            "free_days": {d.isoformat(): free for d, free in sorted(self._free.items())},
             "restore": {c: [o, t.isoformat(), g] for c, (o, t, g) in self._restore.items()},
             "entities": entities,
         }
@@ -395,16 +419,67 @@ class ShutterController:
         """Manueller Lauf: ignoriert Automatik-Schalter, Pause und Zufallsverzoegerung, nicht die Aussperrsicherung."""
         self._spawn(self._async_run(phase, "manual", force=True), f"manual_{phase}")
 
+    # ------------------------------------------------------- Tagesart
+    @property
+    def uses_daytypes(self) -> bool:
+        return bool(self.options.get(k.CONF_WORKDAY_SENSOR))
+
+    def is_free(self, day: date) -> bool:
+        """Freier Tag (Wochenende oder Feiertag)? Ohne Sensor oder ohne Auskunft: Arbeitstag."""
+        return self.uses_daytypes and self._free.get(day, False)
+
+    def phase_free(self, phase: str, day: date) -> bool:
+        """Morgens zaehlt der Tag selbst, abends der Folgetag (vor einem freien Tag gelten die Frei-Zeiten)."""
+        return self.is_free(day + timedelta(days=1) if phase == k.PHASE_EVENING else day)
+
+    def _opt(self, phase: str, field: str, free: bool) -> Any:
+        return self.options.get(_FIELDS[(phase, field)][1 if free else 0])
+
+    async def _async_check_workday(self, sensor: str, day: date) -> bool | None:
+        """Arbeitstag laut Workday-Integration (workday.check_date). None, wenn keine Auskunft."""
+        try:
+            response = await self.hass.services.async_call(
+                "workday",
+                "check_date",
+                {"check_date": day.isoformat()},
+                blocking=True,
+                target={ATTR_ENTITY_ID: sensor},
+                return_response=True,
+            )
+            return bool(response[sensor]["workday"])
+        except (HomeAssistantError, vol.Invalid, KeyError, TypeError):
+            return None
+
+    async def _async_update_daytypes(self) -> None:
+        """Tagesart fuer heute und die naechsten Tage abfragen und die Planung neu rechnen."""
+        sensor = self.options.get(k.CONF_WORKDAY_SENSOR)
+        result: dict[date, bool] = {}
+        if sensor:
+            today = dt_util.now().date()
+            for offset in range(DAYTYPE_DAYS):
+                day = today + timedelta(days=offset)
+                workday = await self._async_check_workday(sensor, day)
+                if workday is None and offset == 0:
+                    st = self.hass.states.get(sensor)
+                    if st is not None and st.state in (STATE_ON, STATE_OFF):
+                        workday = st.state == STATE_ON
+                if workday is not None:
+                    result[day] = not workday
+            if len(result) < DAYTYPE_DAYS and self._daytype_warned != today:
+                self._daytype_warned = today
+                _LOGGER.warning(
+                    "Arbeitstag-Sensor %s gibt nicht fuer alle Tage Auskunft. Fuer diese Tage gilt die Arbeitstag-Zeit",
+                    sensor,
+                )
+        self._free = result
+        self._reschedule()
+
     # ------------------------------------------------------- Zeitplanung
     def _tz(self):
         return dt_util.get_default_time_zone()
 
     def _at(self, day: date, t: time) -> datetime:
         return datetime.combine(day, t, tzinfo=self._tz())
-
-    def _next_at(self, t: time, now: datetime) -> datetime:
-        candidate = self._at(now.date(), t)
-        return candidate if candidate > now else self._at(now.date() + timedelta(days=1), t)
 
     def _helper_time(self, entity_id: str | None) -> time | None:
         st = self.hass.states.get(entity_id) if entity_id else None
@@ -448,30 +523,40 @@ class ShutterController:
         return dt_util.as_local(value)
 
     def _plan_events(self, now: datetime) -> list[_Event]:
-        """Alle vorhersehbaren Zeitpunkte ab jetzt (Abend und, wenn aktiv, Morgen)."""
+        """Alle vorhersehbaren Zeitpunkte ab jetzt (Abend und, wenn aktiv, Morgen), je Tag mit der passenden Tagesart."""
         o = self.options
         ev, mo = k.PHASE_EVENING, k.PHASE_MORNING
         events: list[_Event] = []
         unpredictable: dict[str, list[str]] = {ev: [], mo: []}
+        days = [now.date() + timedelta(days=offset) for offset in range(3)]
 
-        if t := parse_time(o.get(k.CONF_EVENING_TIME)):
-            events.append(_Event(self._next_at(t, now), ev, "fixed_time", True, False))
-        if t := self._helper_time(o.get(k.CONF_EVENING_TIME_HELPER)):
-            events.append(_Event(self._next_at(t, now), ev, "time_helper", True, False))
+        def add(day: date, t: time | None, phase: str, reason: str, dynamic: bool, free: bool) -> None:
+            if t is not None and (when := self._at(day, t)) > now:
+                events.append(_Event(when, phase, reason, True, dynamic, free))
+
+        phases = [ev] + ([mo] if o[k.CONF_MORNING_ENABLED] else [])
+        for phase in phases:
+            for day in days:
+                free = self.phase_free(phase, day)
+                add(day, parse_time(self._opt(phase, "time", free)), phase, "fixed_time", False, free)
+                add(day, self._helper_time(self._opt(phase, "helper", free)), phase, "time_helper", False, free)
+
         if when := self._schedule_next(o.get(k.CONF_EVENING_SCHEDULE), STATE_OFF):
-            events.append(_Event(when, ev, "schedule", False, False))
+            events.append(_Event(when, ev, "schedule", False, False, self.phase_free(ev, when.date())))
         if o.get(k.CONF_EVENING_HELPER):
             unpredictable[ev].append("helper")
         if o[k.CONF_TRIGGER_LUX]:
             unpredictable[ev].append("lux")
 
         dynamic = o[k.CONF_TRIGGER_SUNSET] or o[k.CONF_TRIGGER_ELEVATION] or o[k.CONF_TRIGGER_LUX]
-        earliest, latest = parse_time(o.get(k.CONF_EARLIEST)), parse_time(o.get(k.CONF_LATEST))
-        if dynamic and latest:
-            events.append(_Event(self._next_at(latest, now), ev, "latest", True, True))
         if dynamic:
-            for offset in range(3):
-                day = now.date() + timedelta(days=offset)
+            for day in days:
+                free = self.phase_free(ev, day)
+                add(day, parse_time(self._opt(ev, "latest", free)), ev, "latest", True, free)
+            for day in days:
+                free = self.phase_free(ev, day)
+                earliest = parse_time(self._opt(ev, "earliest", free))
+                latest = parse_time(self._opt(ev, "latest", free))
                 options: list[tuple[datetime, str]] = []
                 if o[k.CONF_TRIGGER_SUNSET] and (s := self._sun_time(SUN_EVENT_SUNSET, day, float(o[k.CONF_SUNSET_OFFSET]))):
                     options.append((s, "sunset"))
@@ -485,29 +570,25 @@ class ShutterController:
                 if latest and when > self._at(day, latest):
                     continue  # an diesem Tag schliesst bereits "Spaetestens"
                 if when > now and not self._ran_before(ev, when):
-                    events.append(_Event(when, ev, reason, False, True))
+                    events.append(_Event(when, ev, reason, False, True, free))
                     break
 
         if o[k.CONF_MORNING_ENABLED]:
-            if t := parse_time(o.get(k.CONF_MORNING_TIME)):
-                events.append(_Event(self._next_at(t, now), mo, "fixed_time", True, False))
-            if t := self._helper_time(o.get(k.CONF_MORNING_TIME_HELPER)):
-                events.append(_Event(self._next_at(t, now), mo, "time_helper", True, False))
             if when := self._schedule_next(o.get(k.CONF_MORNING_SCHEDULE), STATE_ON):
-                events.append(_Event(when, mo, "schedule_end", False, False))
+                events.append(_Event(when, mo, "schedule_end", False, False, self.phase_free(mo, when.date())))
             if o[k.CONF_MORNING_HELPER_OFF]:
                 unpredictable[mo].append("helper_off")
             if o[k.CONF_MORNING_SUNRISE]:
-                m_earliest = parse_time(o.get(k.CONF_MORNING_EARLIEST))
-                for offset in range(3):
-                    day = now.date() + timedelta(days=offset)
+                for day in days:
+                    free = self.phase_free(mo, day)
                     when = self._sun_time(SUN_EVENT_SUNRISE, day, float(o[k.CONF_SUNRISE_OFFSET]))
                     if when is None:
                         continue
-                    if m_earliest and when < self._at(day, m_earliest):
-                        when = self._at(day, m_earliest)
+                    earliest = parse_time(self._opt(mo, "earliest", free))
+                    if earliest and when < self._at(day, earliest):
+                        when = self._at(day, earliest)
                     if when > now and not self._ran_before(mo, when):
-                        events.append(_Event(when, mo, "sunrise", False, True))
+                        events.append(_Event(when, mo, "sunrise", False, True, free))
                         break
         self.unpredictable = unpredictable
         return events
@@ -536,6 +617,8 @@ class ShutterController:
     def _timer_fired(self, now: datetime) -> None:
         self._timer_unsub = None
         local = dt_util.as_local(now)
+        if self.uses_daytypes and (local.date() + timedelta(days=DAYTYPE_DAYS - 1)) not in self._free:
+            self._spawn(self._async_update_daytypes(), "daytypes")  # neuer Tag: Vorschau erweitern
         for event in self._plan_events(local - timedelta(seconds=2)):
             if event.scheduled and event.when <= local:
                 self._spawn(self.async_trigger(event.phase, event.reason, dynamic=event.dynamic), f"{event.phase}_{event.reason}")
@@ -634,11 +717,10 @@ class ShutterController:
         return last is not None and dt_util.utcnow() - last < timedelta(hours=RECENT_RUN_HOURS)
 
     def _earliest_today(self, phase: str) -> datetime | None:
-        key = k.CONF_EARLIEST if phase == k.PHASE_EVENING else k.CONF_MORNING_EARLIEST
-        t = parse_time(self.options.get(key))
+        now = dt_util.now()
+        t = parse_time(self._opt(phase, "earliest", self.phase_free(phase, now.date())))
         if t is None:
             return None
-        now = dt_util.now()
         target = self._at(now.date(), t)
         return target if now < target else None
 
@@ -738,6 +820,7 @@ class ShutterController:
             result: dict[str, Any] = {
                 "phase": phase, "moved": [], "ventilation": [], "lockout_waiting": [], "skipped": {},
                 "failed": [], "vacation_mode": vacation,
+                "free_day": self.phase_free(phase, dt_util.now().date()) if self.uses_daytypes else None,
             }
             try:
                 minutes = float(o[k.CONF_VACATION_RANDOM_MINUTES])

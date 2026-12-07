@@ -42,8 +42,12 @@ def _status_attrs(c: ShutterController) -> dict[str, Any]:
 def _next_attrs(phase: str) -> Callable[[ShutterController], dict[str, Any]]:
     def attrs(c: ShutterController) -> dict[str, Any]:
         event = c.next_events[phase] if c.enabled else None
+        day_type = None
+        if event is not None and c.uses_daytypes:
+            day_type = "free" if event.free else "workday"
         return {
             "trigger": event.reason if event else None,
+            "day_type": day_type,
             "unpredictable_triggers": c.unpredictable[phase],
         }
 

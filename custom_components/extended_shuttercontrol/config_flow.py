@@ -102,8 +102,11 @@ def _covers_schema(d: dict[str, Any], with_name: bool = False) -> vol.Schema:
 def _evening_schema(d: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
+            vol.Optional(k.CONF_WORKDAY_SENSOR, description=_sv(d, k.CONF_WORKDAY_SENSOR)): _ent("binary_sensor"),
             vol.Optional(k.CONF_EVENING_TIME, description=_sv(d, k.CONF_EVENING_TIME)): sel.TimeSelector(),
+            vol.Optional(k.CONF_EVENING_TIME_FREE, description=_sv(d, k.CONF_EVENING_TIME_FREE)): sel.TimeSelector(),
             vol.Optional(k.CONF_EVENING_TIME_HELPER, description=_sv(d, k.CONF_EVENING_TIME_HELPER)): _ent("input_datetime"),
+            vol.Optional(k.CONF_EVENING_TIME_HELPER_FREE, description=_sv(d, k.CONF_EVENING_TIME_HELPER_FREE)): _ent("input_datetime"),
             vol.Optional(k.CONF_EVENING_SCHEDULE, description=_sv(d, k.CONF_EVENING_SCHEDULE)): _ent("schedule"),
             vol.Optional(k.CONF_EVENING_HELPER, description=_sv(d, k.CONF_EVENING_HELPER)): _ent(
                 ["input_boolean", "switch", "binary_sensor"]
@@ -116,7 +119,9 @@ def _evening_schema(d: dict[str, Any]) -> vol.Schema:
             vol.Optional(k.CONF_LUX_ENTITY, description=_sv(d, k.CONF_LUX_ENTITY)): _ent("sensor", device_class="illuminance"),
             vol.Required(k.CONF_LUX_THRESHOLD, default=d[k.CONF_LUX_THRESHOLD]): _num(1, 1000, 1, "lx"),
             vol.Optional(k.CONF_EARLIEST, description=_sv(d, k.CONF_EARLIEST)): sel.TimeSelector(),
+            vol.Optional(k.CONF_EARLIEST_FREE, description=_sv(d, k.CONF_EARLIEST_FREE)): sel.TimeSelector(),
             vol.Optional(k.CONF_LATEST, description=_sv(d, k.CONF_LATEST)): sel.TimeSelector(),
+            vol.Optional(k.CONF_LATEST_FREE, description=_sv(d, k.CONF_LATEST_FREE)): sel.TimeSelector(),
         }
     )
 
@@ -126,12 +131,15 @@ def _morning_schema(d: dict[str, Any]) -> vol.Schema:
         {
             vol.Required(k.CONF_MORNING_ENABLED, default=d[k.CONF_MORNING_ENABLED]): sel.BooleanSelector(),
             vol.Optional(k.CONF_MORNING_TIME, description=_sv(d, k.CONF_MORNING_TIME)): sel.TimeSelector(),
+            vol.Optional(k.CONF_MORNING_TIME_FREE, description=_sv(d, k.CONF_MORNING_TIME_FREE)): sel.TimeSelector(),
             vol.Optional(k.CONF_MORNING_TIME_HELPER, description=_sv(d, k.CONF_MORNING_TIME_HELPER)): _ent("input_datetime"),
+            vol.Optional(k.CONF_MORNING_TIME_HELPER_FREE, description=_sv(d, k.CONF_MORNING_TIME_HELPER_FREE)): _ent("input_datetime"),
             vol.Optional(k.CONF_MORNING_SCHEDULE, description=_sv(d, k.CONF_MORNING_SCHEDULE)): _ent("schedule"),
             vol.Required(k.CONF_MORNING_HELPER_OFF, default=d[k.CONF_MORNING_HELPER_OFF]): sel.BooleanSelector(),
             vol.Required(k.CONF_MORNING_SUNRISE, default=d[k.CONF_MORNING_SUNRISE]): sel.BooleanSelector(),
             vol.Required(k.CONF_SUNRISE_OFFSET, default=d[k.CONF_SUNRISE_OFFSET]): _num(-180, 180, 1, "min"),
             vol.Optional(k.CONF_MORNING_EARLIEST, description=_sv(d, k.CONF_MORNING_EARLIEST)): sel.TimeSelector(),
+            vol.Optional(k.CONF_MORNING_EARLIEST_FREE, description=_sv(d, k.CONF_MORNING_EARLIEST_FREE)): sel.TimeSelector(),
             vol.Required(k.CONF_MORNING_ONLY_IF_CLOSED, default=d[k.CONF_MORNING_ONLY_IF_CLOSED]): sel.BooleanSelector(),
         }
     )
@@ -338,48 +346,75 @@ class _SettingsMixin:
         self._check_entities(values, (k.CONF_COVERS, k.CONF_WINDOW_SENSORS), errors, missing)
         return self._finish(errors, missing)
 
+    def _check_workday_sensor(self, values: dict[str, Any], errors: Errors) -> None:
+        sensor = values.get(k.CONF_WORKDAY_SENSOR)
+        entry = er.async_get(self.hass).async_get(sensor) if sensor else None
+        if entry is not None and getattr(entry, "platform", "workday") != "workday" and k.CONF_WORKDAY_SENSOR not in errors:
+            errors[k.CONF_WORKDAY_SENSOR] = "not_workday_sensor"
+
     def _val_evening(self, values: dict[str, Any]) -> tuple[Errors, Placeholders]:
         errors: Errors = {}
         missing: list[str] = []
+        has_workday = bool(values.get(k.CONF_WORKDAY_SENSOR))
+        free_keys = (k.CONF_EVENING_TIME_FREE, k.CONF_EVENING_TIME_HELPER_FREE, k.CONF_EARLIEST_FREE, k.CONF_LATEST_FREE)
+        if not has_workday:
+            for key in free_keys:
+                if values.get(key):
+                    errors[key] = "free_needs_workday"
+            morning_free = (k.CONF_MORNING_TIME_FREE, k.CONF_MORNING_TIME_HELPER_FREE, k.CONF_MORNING_EARLIEST_FREE)
+            if self._data.get(k.CONF_MORNING_ENABLED) and any(self._data.get(key) for key in morning_free):
+                errors[k.CONF_WORKDAY_SENSOR] = "workday_needed_for_morning"
         dynamic = values.get(k.CONF_TRIGGER_SUNSET) or values.get(k.CONF_TRIGGER_ELEVATION) or values.get(k.CONF_TRIGGER_LUX)
         fixed = any(values.get(key) for key in (
-            k.CONF_EVENING_TIME, k.CONF_EVENING_TIME_HELPER, k.CONF_EVENING_SCHEDULE, k.CONF_EVENING_HELPER))
+            k.CONF_EVENING_TIME, k.CONF_EVENING_TIME_HELPER, k.CONF_EVENING_SCHEDULE, k.CONF_EVENING_HELPER,
+            k.CONF_EVENING_TIME_FREE, k.CONF_EVENING_TIME_HELPER_FREE))
         if not (dynamic or fixed):
             errors["base"] = "no_evening_trigger"
         if values.get(k.CONF_TRIGGER_LUX) and not values.get(k.CONF_LUX_ENTITY):
             errors[k.CONF_LUX_ENTITY] = "lux_entity_required"
         elif values.get(k.CONF_LUX_ENTITY) and not values.get(k.CONF_TRIGGER_LUX):
             errors[k.CONF_LUX_ENTITY] = "lux_entity_without_trigger"
-        early, late = values.get(k.CONF_EARLIEST), values.get(k.CONF_LATEST)
-        if (early or late) and not dynamic:
-            errors[k.CONF_EARLIEST if early else k.CONF_LATEST] = "limit_needs_dynamic"
-        elif early and late and late <= early:
-            errors[k.CONF_LATEST] = "latest_before_earliest"
+        for early_key, late_key in ((k.CONF_EARLIEST, k.CONF_LATEST), (k.CONF_EARLIEST_FREE, k.CONF_LATEST_FREE)):
+            early, late = values.get(early_key), values.get(late_key)
+            if (early or late) and not dynamic:
+                errors.setdefault(early_key if early else late_key, "limit_needs_dynamic")
+            elif early and late and late <= early:
+                errors.setdefault(late_key, "latest_before_earliest")
         if (
             not values.get(k.CONF_EVENING_HELPER)
             and self._data.get(k.CONF_MORNING_ENABLED)
             and self._data.get(k.CONF_MORNING_HELPER_OFF)
         ):
             errors[k.CONF_EVENING_HELPER] = "helper_needed_for_morning"
-        self._check_entities(values, (k.CONF_EVENING_TIME_HELPER, k.CONF_EVENING_SCHEDULE,
-                                      k.CONF_EVENING_HELPER, k.CONF_LUX_ENTITY), errors, missing)
+        self._check_entities(values, (k.CONF_WORKDAY_SENSOR, k.CONF_EVENING_TIME_HELPER, k.CONF_EVENING_TIME_HELPER_FREE,
+                                      k.CONF_EVENING_SCHEDULE, k.CONF_EVENING_HELPER, k.CONF_LUX_ENTITY), errors, missing)
+        self._check_workday_sensor(values, errors)
         self._check_time_helper(values, k.CONF_EVENING_TIME_HELPER, errors)
+        self._check_time_helper(values, k.CONF_EVENING_TIME_HELPER_FREE, errors)
         return self._finish(errors, missing)
 
     def _val_morning(self, values: dict[str, Any]) -> tuple[Errors, Placeholders]:
         errors: Errors = {}
         missing: list[str] = []
         if values.get(k.CONF_MORNING_ENABLED):
-            triggers = (k.CONF_MORNING_TIME, k.CONF_MORNING_TIME_HELPER, k.CONF_MORNING_SCHEDULE,
-                        k.CONF_MORNING_HELPER_OFF, k.CONF_MORNING_SUNRISE)
+            triggers = (k.CONF_MORNING_TIME, k.CONF_MORNING_TIME_FREE, k.CONF_MORNING_TIME_HELPER,
+                        k.CONF_MORNING_TIME_HELPER_FREE, k.CONF_MORNING_SCHEDULE, k.CONF_MORNING_HELPER_OFF,
+                        k.CONF_MORNING_SUNRISE)
             if not any(values.get(key) for key in triggers):
                 errors["base"] = "no_morning_trigger"
             if values.get(k.CONF_MORNING_HELPER_OFF) and not self._data.get(k.CONF_EVENING_HELPER):
                 errors[k.CONF_MORNING_HELPER_OFF] = "helper_off_needs_helper"
-            if values.get(k.CONF_MORNING_EARLIEST) and not values.get(k.CONF_MORNING_SUNRISE):
-                errors[k.CONF_MORNING_EARLIEST] = "limit_needs_sunrise"
-        self._check_entities(values, (k.CONF_MORNING_TIME_HELPER, k.CONF_MORNING_SCHEDULE), errors, missing)
+            if not self._data.get(k.CONF_WORKDAY_SENSOR):
+                for key in (k.CONF_MORNING_TIME_FREE, k.CONF_MORNING_TIME_HELPER_FREE, k.CONF_MORNING_EARLIEST_FREE):
+                    if values.get(key):
+                        errors[key] = "free_needs_workday"
+            for key in (k.CONF_MORNING_EARLIEST, k.CONF_MORNING_EARLIEST_FREE):
+                if values.get(key) and not values.get(k.CONF_MORNING_SUNRISE):
+                    errors.setdefault(key, "limit_needs_sunrise")
+        self._check_entities(values, (k.CONF_MORNING_TIME_HELPER, k.CONF_MORNING_TIME_HELPER_FREE,
+                                      k.CONF_MORNING_SCHEDULE), errors, missing)
         self._check_time_helper(values, k.CONF_MORNING_TIME_HELPER, errors)
+        self._check_time_helper(values, k.CONF_MORNING_TIME_HELPER_FREE, errors)
         return self._finish(errors, missing)
 
     def _val_behavior(self, values: dict[str, Any]) -> tuple[Errors, Placeholders]:
