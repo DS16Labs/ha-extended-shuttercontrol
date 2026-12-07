@@ -1,0 +1,53 @@
+name: Release
+
+# Erstellt Tag und GitHub-Release, sobald auf main eine Version liegt,
+# fuer die es noch kein Release gibt. Der Marketplace zeigt Versionen nur an,
+# wenn Releases existieren.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Version pruefen
+        id: version
+        run: python3 .github/scripts/release_info.py version >> "$GITHUB_OUTPUT"
+
+      - name: Vorhandenes Release suchen
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.version.outputs.version }}" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v${{ steps.version.outputs.version }} existiert bereits, nichts zu tun."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Release erstellen
+        if: steps.existing.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          python3 .github/scripts/release_info.py notes "$VERSION" > release_notes.md
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "Extended ShutterControl $VERSION" \
+            --notes-file release_notes.md \
+            --latest
