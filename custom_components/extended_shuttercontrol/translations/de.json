@@ -1,0 +1,445 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Rollläden und Fenster",
+        "description": "Alle Angaben auf dieser Seite sind Pflicht: Name, mindestens ein Rollladen und mindestens ein Fensterkontakt (oder eine Kontakt-Gruppe).",
+        "data": {
+          "name": "Name",
+          "covers": "Rollläden",
+          "window_sensors": "Fensterkontakte oder Fensterkontakt-Gruppe"
+        },
+        "data_description": {
+          "covers": "Alle Rollläden, für die diese Einstellungen gelten. Für unterschiedliche Fenster legst du weitere Einträge an.",
+          "window_sensors": "Pflicht. Binäre Sensoren (an = offen), Drei-Zustands-Sensoren (offen, gekippt, geschlossen) oder eine Gruppe."
+        }
+      },
+      "evening": {
+        "title": "Abend: Schließen",
+        "description": "Wann sollen die Rollläden abends schließen? Zeit-Auslöser stehen oben, mehrere Auslöser sind kombinierbar. Sonne und Helligkeit laufen höchstens einmal pro Abend.",
+        "data": {
+          "evening_time": "Zu fester Uhrzeit",
+          "evening_time_helper": "Auslösezeitpunkt anhand Helfer",
+          "evening_schedule": "Zeitplan",
+          "evening_helper": "Nachtmodus-Helfer oder Schalter",
+          "trigger_sunset": "Bei Sonnenuntergang",
+          "sunset_offset": "Versatz zum Sonnenuntergang (Minuten)",
+          "trigger_elevation": "Bei Sonnenhöhe",
+          "elevation": "Sonnenhöhe (Grad)",
+          "trigger_lux": "Bei Dunkelheit (Helligkeit)",
+          "lux_entity": "Helligkeitssensor",
+          "lux_threshold": "Schwelle (lx)",
+          "earliest": "Frühestens um",
+          "latest": "Spätestens um",
+          "go_back": "Zurück zum vorherigen Schritt"
+        },
+        "data_description": {
+          "evening_time": "Schließt täglich zu dieser Uhrzeit. Leer lassen = nicht verwenden.",
+          "evening_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Schließt, sobald die Uhrzeit des Helfers erreicht ist.",
+          "evening_schedule": "Schließt, sobald der Zeitplan einschaltet.",
+          "evening_helper": "Schließt, sobald die Entität auf 'an' wechselt. Wird auch für 'Öffnen beim Ausschalten des Nachtmodus-Helfers' verwendet.",
+          "trigger_sunset": "Schließt zum Sonnenuntergang plus Versatz.",
+          "sunset_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenuntergang'.",
+          "trigger_elevation": "Löst abends aus, wenn die Sonne unter die Höhe sinkt.",
+          "elevation": "Beispiel: -6° = Ende der bürgerlichen Dämmerung. Wirkt nur mit 'Bei Sonnenhöhe'.",
+          "trigger_lux": "Löst abends aus, wenn die Helligkeit unter die Schwelle fällt.",
+          "lux_entity": "Pflicht, wenn der Helligkeits-Auslöser aktiv ist. Nur zusammen mit diesem Auslöser wählen.",
+          "lux_threshold": "Wirkt nur mit 'Bei Dunkelheit (Helligkeit)'.",
+          "earliest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Frühere Auslöser werden auf diese Uhrzeit verschoben.",
+          "latest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Schließt zu dieser Uhrzeit, falls diese Auslöser bis dahin nicht ausgelöst haben.",
+          "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
+        }
+      },
+      "morning": {
+        "title": "Morgens öffnen",
+        "description": "Optionale Öffnung am Morgen. Die Position stellst du im Abschnitt 'Positionen und Fenster' ein.",
+        "data": {
+          "morning_enabled": "Morgens öffnen aktivieren",
+          "morning_time": "Zu fester Uhrzeit",
+          "morning_time_helper": "Auslösezeitpunkt anhand Helfer",
+          "morning_schedule": "Zeitplan (öffnet, wenn er endet)",
+          "morning_helper_off": "Öffnen beim Ausschalten des Nachtmodus-Helfers",
+          "morning_sunrise": "Bei Sonnenaufgang",
+          "sunrise_offset": "Versatz zum Sonnenaufgang (Minuten)",
+          "morning_earliest": "Frühestens um (Sonnenaufgang)",
+          "morning_only_if_closed": "Nur öffnen, wenn geschlossen",
+          "go_back": "Zurück zum vorherigen Schritt"
+        },
+        "data_description": {
+          "morning_enabled": "Ohne diesen Schalter werden die Morgen-Auslöser ignoriert.",
+          "morning_time": "Öffnet täglich zu dieser Uhrzeit.",
+          "morning_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Öffnet zur Uhrzeit des Helfers.",
+          "morning_schedule": "Öffnet, sobald der Zeitplan ausschaltet.",
+          "morning_helper_off": "Öffnet, wenn der Nachtmodus-Helfer aus dem Abschnitt 'Abend: Schließen' ausschaltet. Dort muss ein Helfer gewählt sein.",
+          "morning_sunrise": "Öffnet zum Sonnenaufgang plus Versatz.",
+          "sunrise_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenaufgang'.",
+          "morning_earliest": "Nur mit 'Bei Sonnenaufgang'. Ein früherer Sonnenaufgang wird auf diese Uhrzeit verschoben.",
+          "morning_only_if_closed": "Rollläden, die du von Hand weiter geöffnet hast als die Lüftungsposition, bleiben unberührt.",
+          "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
+        }
+      },
+      "behavior": {
+        "title": "Positionen und Fenster",
+        "description": "Positionen, Fensterlogik, Aussperrsicherung, Mückenmodus und Fenster-offen-Meldung.",
+        "data": {
+          "close_position": "Position geschlossen (%)",
+          "vent_position": "Lüftungsposition (%)",
+          "open_position": "Position geöffnet (%)",
+          "window_follow": "Auf Fensteränderungen reagieren",
+          "open_as_tilt": "Offenes Fenster wie gekippt behandeln",
+          "restore_minutes": "Zurückfahren nur innerhalb (Minuten)",
+          "lockout_delay": "Aussperrsicherung: Wartezeit nach dem Schließen (Sekunden)",
+          "gnat_mode": "Mückenmodus",
+          "gnat_exclude": "Ausnahmen für den Mückenmodus",
+          "notify_minutes": "Fenster-offen-Meldung nach (Minuten)",
+          "notify_targets": "Companion-App-Geräte",
+          "go_back": "Zurück zum vorherigen Schritt"
+        },
+        "data_description": {
+          "close_position": "0 = ganz zu.",
+          "vent_position": "Position bei offenem oder gekipptem Fenster.",
+          "open_position": "Zielposition beim Öffnen am Morgen und bei Sturmschutz.",
+          "window_follow": "Fenster auf: Rollladen fährt zur Lüftungsposition. Fenster zu: Rollladen fährt zurück.",
+          "open_as_tilt": "Nur mit 'Auf Fensteränderungen reagieren'. Tagsüber fährt der Rollladen bei ganz offenem Fenster sonst ganz auf. Nachts gilt immer die Lüftungsposition.",
+          "restore_minutes": "Nur mit 'Auf Fensteränderungen reagieren' und nur tagsüber (nachts wird immer geschlossen). 0 = unbegrenzt.",
+          "lockout_delay": "Wirkt nur bei eingeschaltetem Schalter 'Aussperrsicherung'. Ist eine Tür oder ein Fenster ganz offen, wartet das Schließen, bis es zu ist, und danach diese Zeit. Gilt auch für das Zurückfahren nach dem Lüften. 0 = sofort nach dem Schließen.",
+          "gnat_mode": "Schaltet beim Öffnen eines Fensters nach Sonnenuntergang die Lichter im selben Bereich aus. Der Bereich kommt vom Fensterkontakt.",
+          "gnat_exclude": "Nur mit eingeschaltetem Mückenmodus. Diese Lichter bleiben an.",
+          "notify_minutes": "Meldung aufs Handy, wenn ein Fenster so lange offen ist. 0 = aus. Ab 1 Minute muss mindestens ein Gerät gewählt sein.",
+          "notify_targets": "Die Meldung enthält den Button 'Rollladen schließen' und verschwindet beim Schließen des Fensters.",
+          "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
+        }
+      },
+      "extras": {
+        "title": "Anwesenheit, Pause und Sturm",
+        "description": "Urlaubsmodus, Pausieren per Helfer und Sturmschutz.",
+        "data": {
+          "presence_entities": "Personen oder Geräte für Anwesenheit",
+          "away_as_vacation": "Bei Abwesenheit wie Urlaubsmodus",
+          "vacation_random_minutes": "Zufällige Startverzögerung im Urlaubsmodus (Minuten)",
+          "pause_entities": "Pausier-Helfer",
+          "pause_mode": "Pausier-Logik",
+          "wind_entity": "Windsensor oder Wetter-Entität",
+          "wind_threshold": "Windgeschwindigkeit ab der Sturmschutz greift",
+          "storm_mode": "Verhalten bei Sturm",
+          "go_back": "Zurück zum vorherigen Schritt"
+        },
+        "data_description": {
+          "presence_entities": "Optional. 'Zuhause' heißt: mindestens eine Entität steht auf 'home'.",
+          "away_as_vacation": "Wirkt nur mit Personen oder Geräten für Anwesenheit. Wenn niemand zuhause ist, gelten die Urlaubsregeln.",
+          "vacation_random_minutes": "Anwesenheitssimulation: Start 0 bis X Minuten später. Gilt für Schließen und Öffnen.",
+          "pause_entities": "Solange die Helfer im Pausier-Zustand stehen, passiert nichts. Bei mehreren müssen alle im Pausier-Zustand sein. Sturmschutz und manuelle Buttons funktionieren weiter.",
+          "pause_mode": "Wirkt nur mit Pausier-Helfern.",
+          "wind_entity": "Für den Sturmschutz. Bei Wetter-Entitäten wird die Windgeschwindigkeit verwendet.",
+          "wind_threshold": "Wirkt nur mit Windsensor. Wird roh mit dem Wert der Quelle verglichen, die Einheit muss passen.",
+          "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
+        }
+      }
+    },
+    "error": {
+      "covers_required": "Bitte mindestens einen Rollladen wählen.",
+      "windows_required": "Bitte mindestens einen Fensterkontakt oder eine Kontakt-Gruppe wählen.",
+      "name_required": "Bitte einen Namen eingeben.",
+      "entity_not_found": "Diese Entität gibt es nicht (mehr): {missing}. Bitte neu auswählen.",
+      "no_evening_trigger": "Kein Auslöser gewählt. Bitte mindestens einen Auslöser für das Schließen festlegen.",
+      "lux_entity_required": "'Bei Dunkelheit' ist aktiv: Bitte einen Helligkeitssensor wählen.",
+      "lux_entity_without_trigger": "Der Helligkeitssensor wirkt nur mit 'Bei Dunkelheit (Helligkeit)'. Auslöser einschalten oder Sensor entfernen.",
+      "limit_needs_dynamic": "Frühestens/Spätestens wirkt nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Einen davon einschalten oder die Uhrzeit leeren.",
+      "latest_before_earliest": "'Spätestens' muss nach 'Frühestens' liegen.",
+      "helper_needed_for_morning": "'Morgens öffnen' nutzt das Ausschalten dieses Helfers. Helfer wählen oder dort die Option abschalten.",
+      "helper_no_time": "Dieser Helfer hat keine Uhrzeit. Bitte einen Datum/Uhrzeit-Helfer mit Uhrzeit wählen.",
+      "helper_has_date": "Dieser Helfer enthält ein Datum und löst nur einmal aus. Bitte einen Helfer 'nur Uhrzeit' verwenden.",
+      "no_morning_trigger": "'Morgens öffnen' ist aktiv, aber kein Auslöser gewählt. Bitte mindestens einen Auslöser festlegen.",
+      "helper_off_needs_helper": "Im Abschnitt 'Abend: Schließen' ist kein Nachtmodus-Helfer gewählt. Dort einen wählen oder diese Option abschalten.",
+      "limit_needs_sunrise": "'Frühestens um' wirkt nur mit 'Bei Sonnenaufgang'. Auslöser einschalten oder Uhrzeit leeren.",
+      "vent_below_close": "Die Lüftungsposition darf nicht unter der Geschlossen-Position liegen.",
+      "open_not_above_close": "Die Geöffnet-Position muss über der Geschlossen-Position liegen.",
+      "open_below_vent": "Die Geöffnet-Position darf nicht unter der Lüftungsposition liegen.",
+      "no_mobile_app": "Es ist keine Companion App eingerichtet. Meldung auf 0 setzen oder zuerst die App verbinden.",
+      "notify_targets_required": "Bitte mindestens ein Gerät für die Fenster-offen-Meldung wählen.",
+      "notify_minutes_required": "Geräte sind gewählt, aber die Meldung ist aus. Bitte eine Zeit ab 1 Minute eintragen oder die Geräte entfernen.",
+      "gnat_exclude_without_mode": "Ausnahmen wirken nur mit eingeschaltetem Mückenmodus. Modus einschalten oder Ausnahmen entfernen.",
+      "restore_without_follow": "Das Zeitfenster wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder 0 eintragen.",
+      "tilt_without_follow": "Diese Option wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder diese abschalten.",
+      "wind_no_speed": "Diese Wetter-Entität liefert keine Windgeschwindigkeit. Bitte eine andere Quelle wählen.",
+      "wind_not_numeric": "Dieser Sensor liefert keinen Zahlenwert. Bitte einen Windgeschwindigkeits-Sensor wählen.",
+      "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
+      "next_step_failed": "Der nächste Schritt '{step}' konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
+    },
+    "abort": {
+      "form_build_failed": "Das Formular '{step}' konnte nicht geöffnet werden: {error}. Bitte den Protokollauszug an den Entwickler senden."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Extended ShutterControl",
+        "menu_options": {
+          "covers": "Rollläden und Fenster",
+          "evening": "Abend: Schließen",
+          "morning": "Morgens öffnen",
+          "behavior": "Positionen und Fenster",
+          "extras": "Anwesenheit, Pause und Sturm"
+        }
+      },
+      "covers": {
+        "title": "Rollläden und Fenster",
+        "description": "Rollläden und Fensterkontakte dieser Gruppe.",
+        "data": {
+          "covers": "Rollläden",
+          "window_sensors": "Fensterkontakte oder Fensterkontakt-Gruppe"
+        },
+        "data_description": {
+          "covers": "Alle Rollläden, für die diese Einstellungen gelten. Für unterschiedliche Fenster legst du weitere Einträge an.",
+          "window_sensors": "Pflicht. Binäre Sensoren (an = offen), Drei-Zustands-Sensoren (offen, gekippt, geschlossen) oder eine Gruppe."
+        }
+      },
+      "evening": {
+        "title": "Abend: Schließen",
+        "description": "Wann sollen die Rollläden abends schließen? Zeit-Auslöser stehen oben, mehrere Auslöser sind kombinierbar. Sonne und Helligkeit laufen höchstens einmal pro Abend.",
+        "data": {
+          "evening_time": "Zu fester Uhrzeit",
+          "evening_time_helper": "Auslösezeitpunkt anhand Helfer",
+          "evening_schedule": "Zeitplan",
+          "evening_helper": "Nachtmodus-Helfer oder Schalter",
+          "trigger_sunset": "Bei Sonnenuntergang",
+          "sunset_offset": "Versatz zum Sonnenuntergang (Minuten)",
+          "trigger_elevation": "Bei Sonnenhöhe",
+          "elevation": "Sonnenhöhe (Grad)",
+          "trigger_lux": "Bei Dunkelheit (Helligkeit)",
+          "lux_entity": "Helligkeitssensor",
+          "lux_threshold": "Schwelle (lx)",
+          "earliest": "Frühestens um",
+          "latest": "Spätestens um"
+        },
+        "data_description": {
+          "evening_time": "Schließt täglich zu dieser Uhrzeit. Leer lassen = nicht verwenden.",
+          "evening_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Schließt, sobald die Uhrzeit des Helfers erreicht ist.",
+          "evening_schedule": "Schließt, sobald der Zeitplan einschaltet.",
+          "evening_helper": "Schließt, sobald die Entität auf 'an' wechselt. Wird auch für 'Öffnen beim Ausschalten des Nachtmodus-Helfers' verwendet.",
+          "trigger_sunset": "Schließt zum Sonnenuntergang plus Versatz.",
+          "sunset_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenuntergang'.",
+          "trigger_elevation": "Löst abends aus, wenn die Sonne unter die Höhe sinkt.",
+          "elevation": "Beispiel: -6° = Ende der bürgerlichen Dämmerung. Wirkt nur mit 'Bei Sonnenhöhe'.",
+          "trigger_lux": "Löst abends aus, wenn die Helligkeit unter die Schwelle fällt.",
+          "lux_entity": "Pflicht, wenn der Helligkeits-Auslöser aktiv ist. Nur zusammen mit diesem Auslöser wählen.",
+          "lux_threshold": "Wirkt nur mit 'Bei Dunkelheit (Helligkeit)'.",
+          "earliest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Frühere Auslöser werden auf diese Uhrzeit verschoben.",
+          "latest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Schließt zu dieser Uhrzeit, falls diese Auslöser bis dahin nicht ausgelöst haben."
+        }
+      },
+      "morning": {
+        "title": "Morgens öffnen",
+        "description": "Optionale Öffnung am Morgen. Die Position stellst du im Abschnitt 'Positionen und Fenster' ein.",
+        "data": {
+          "morning_enabled": "Morgens öffnen aktivieren",
+          "morning_time": "Zu fester Uhrzeit",
+          "morning_time_helper": "Auslösezeitpunkt anhand Helfer",
+          "morning_schedule": "Zeitplan (öffnet, wenn er endet)",
+          "morning_helper_off": "Öffnen beim Ausschalten des Nachtmodus-Helfers",
+          "morning_sunrise": "Bei Sonnenaufgang",
+          "sunrise_offset": "Versatz zum Sonnenaufgang (Minuten)",
+          "morning_earliest": "Frühestens um (Sonnenaufgang)",
+          "morning_only_if_closed": "Nur öffnen, wenn geschlossen"
+        },
+        "data_description": {
+          "morning_enabled": "Ohne diesen Schalter werden die Morgen-Auslöser ignoriert.",
+          "morning_time": "Öffnet täglich zu dieser Uhrzeit.",
+          "morning_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Öffnet zur Uhrzeit des Helfers.",
+          "morning_schedule": "Öffnet, sobald der Zeitplan ausschaltet.",
+          "morning_helper_off": "Öffnet, wenn der Nachtmodus-Helfer aus dem Abschnitt 'Abend: Schließen' ausschaltet. Dort muss ein Helfer gewählt sein.",
+          "morning_sunrise": "Öffnet zum Sonnenaufgang plus Versatz.",
+          "sunrise_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenaufgang'.",
+          "morning_earliest": "Nur mit 'Bei Sonnenaufgang'. Ein früherer Sonnenaufgang wird auf diese Uhrzeit verschoben.",
+          "morning_only_if_closed": "Rollläden, die du von Hand weiter geöffnet hast als die Lüftungsposition, bleiben unberührt."
+        }
+      },
+      "behavior": {
+        "title": "Positionen und Fenster",
+        "description": "Positionen, Fensterlogik, Aussperrsicherung, Mückenmodus und Fenster-offen-Meldung.",
+        "data": {
+          "close_position": "Position geschlossen (%)",
+          "vent_position": "Lüftungsposition (%)",
+          "open_position": "Position geöffnet (%)",
+          "window_follow": "Auf Fensteränderungen reagieren",
+          "open_as_tilt": "Offenes Fenster wie gekippt behandeln",
+          "restore_minutes": "Zurückfahren nur innerhalb (Minuten)",
+          "lockout_delay": "Aussperrsicherung: Wartezeit nach dem Schließen (Sekunden)",
+          "gnat_mode": "Mückenmodus",
+          "gnat_exclude": "Ausnahmen für den Mückenmodus",
+          "notify_minutes": "Fenster-offen-Meldung nach (Minuten)",
+          "notify_targets": "Companion-App-Geräte"
+        },
+        "data_description": {
+          "close_position": "0 = ganz zu.",
+          "vent_position": "Position bei offenem oder gekipptem Fenster.",
+          "open_position": "Zielposition beim Öffnen am Morgen und bei Sturmschutz.",
+          "window_follow": "Fenster auf: Rollladen fährt zur Lüftungsposition. Fenster zu: Rollladen fährt zurück.",
+          "open_as_tilt": "Nur mit 'Auf Fensteränderungen reagieren'. Tagsüber fährt der Rollladen bei ganz offenem Fenster sonst ganz auf. Nachts gilt immer die Lüftungsposition.",
+          "restore_minutes": "Nur mit 'Auf Fensteränderungen reagieren' und nur tagsüber (nachts wird immer geschlossen). 0 = unbegrenzt.",
+          "lockout_delay": "Wirkt nur bei eingeschaltetem Schalter 'Aussperrsicherung'. Ist eine Tür oder ein Fenster ganz offen, wartet das Schließen, bis es zu ist, und danach diese Zeit. Gilt auch für das Zurückfahren nach dem Lüften. 0 = sofort nach dem Schließen.",
+          "gnat_mode": "Schaltet beim Öffnen eines Fensters nach Sonnenuntergang die Lichter im selben Bereich aus. Der Bereich kommt vom Fensterkontakt.",
+          "gnat_exclude": "Nur mit eingeschaltetem Mückenmodus. Diese Lichter bleiben an.",
+          "notify_minutes": "Meldung aufs Handy, wenn ein Fenster so lange offen ist. 0 = aus. Ab 1 Minute muss mindestens ein Gerät gewählt sein.",
+          "notify_targets": "Die Meldung enthält den Button 'Rollladen schließen' und verschwindet beim Schließen des Fensters."
+        }
+      },
+      "extras": {
+        "title": "Anwesenheit, Pause und Sturm",
+        "description": "Urlaubsmodus, Pausieren per Helfer und Sturmschutz.",
+        "data": {
+          "presence_entities": "Personen oder Geräte für Anwesenheit",
+          "away_as_vacation": "Bei Abwesenheit wie Urlaubsmodus",
+          "vacation_random_minutes": "Zufällige Startverzögerung im Urlaubsmodus (Minuten)",
+          "pause_entities": "Pausier-Helfer",
+          "pause_mode": "Pausier-Logik",
+          "wind_entity": "Windsensor oder Wetter-Entität",
+          "wind_threshold": "Windgeschwindigkeit ab der Sturmschutz greift",
+          "storm_mode": "Verhalten bei Sturm"
+        },
+        "data_description": {
+          "presence_entities": "Optional. 'Zuhause' heißt: mindestens eine Entität steht auf 'home'.",
+          "away_as_vacation": "Wirkt nur mit Personen oder Geräten für Anwesenheit. Wenn niemand zuhause ist, gelten die Urlaubsregeln.",
+          "vacation_random_minutes": "Anwesenheitssimulation: Start 0 bis X Minuten später. Gilt für Schließen und Öffnen.",
+          "pause_entities": "Solange die Helfer im Pausier-Zustand stehen, passiert nichts. Bei mehreren müssen alle im Pausier-Zustand sein. Sturmschutz und manuelle Buttons funktionieren weiter.",
+          "pause_mode": "Wirkt nur mit Pausier-Helfern.",
+          "wind_entity": "Für den Sturmschutz. Bei Wetter-Entitäten wird die Windgeschwindigkeit verwendet.",
+          "wind_threshold": "Wirkt nur mit Windsensor. Wird roh mit dem Wert der Quelle verglichen, die Einheit muss passen."
+        }
+      }
+    },
+    "error": {
+      "covers_required": "Bitte mindestens einen Rollladen wählen.",
+      "windows_required": "Bitte mindestens einen Fensterkontakt oder eine Kontakt-Gruppe wählen.",
+      "name_required": "Bitte einen Namen eingeben.",
+      "entity_not_found": "Diese Entität gibt es nicht (mehr): {missing}. Bitte neu auswählen.",
+      "no_evening_trigger": "Kein Auslöser gewählt. Bitte mindestens einen Auslöser für das Schließen festlegen.",
+      "lux_entity_required": "'Bei Dunkelheit' ist aktiv: Bitte einen Helligkeitssensor wählen.",
+      "lux_entity_without_trigger": "Der Helligkeitssensor wirkt nur mit 'Bei Dunkelheit (Helligkeit)'. Auslöser einschalten oder Sensor entfernen.",
+      "limit_needs_dynamic": "Frühestens/Spätestens wirkt nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Einen davon einschalten oder die Uhrzeit leeren.",
+      "latest_before_earliest": "'Spätestens' muss nach 'Frühestens' liegen.",
+      "helper_needed_for_morning": "'Morgens öffnen' nutzt das Ausschalten dieses Helfers. Helfer wählen oder dort die Option abschalten.",
+      "helper_no_time": "Dieser Helfer hat keine Uhrzeit. Bitte einen Datum/Uhrzeit-Helfer mit Uhrzeit wählen.",
+      "helper_has_date": "Dieser Helfer enthält ein Datum und löst nur einmal aus. Bitte einen Helfer 'nur Uhrzeit' verwenden.",
+      "no_morning_trigger": "'Morgens öffnen' ist aktiv, aber kein Auslöser gewählt. Bitte mindestens einen Auslöser festlegen.",
+      "helper_off_needs_helper": "Im Abschnitt 'Abend: Schließen' ist kein Nachtmodus-Helfer gewählt. Dort einen wählen oder diese Option abschalten.",
+      "limit_needs_sunrise": "'Frühestens um' wirkt nur mit 'Bei Sonnenaufgang'. Auslöser einschalten oder Uhrzeit leeren.",
+      "vent_below_close": "Die Lüftungsposition darf nicht unter der Geschlossen-Position liegen.",
+      "open_not_above_close": "Die Geöffnet-Position muss über der Geschlossen-Position liegen.",
+      "open_below_vent": "Die Geöffnet-Position darf nicht unter der Lüftungsposition liegen.",
+      "no_mobile_app": "Es ist keine Companion App eingerichtet. Meldung auf 0 setzen oder zuerst die App verbinden.",
+      "notify_targets_required": "Bitte mindestens ein Gerät für die Fenster-offen-Meldung wählen.",
+      "notify_minutes_required": "Geräte sind gewählt, aber die Meldung ist aus. Bitte eine Zeit ab 1 Minute eintragen oder die Geräte entfernen.",
+      "gnat_exclude_without_mode": "Ausnahmen wirken nur mit eingeschaltetem Mückenmodus. Modus einschalten oder Ausnahmen entfernen.",
+      "restore_without_follow": "Das Zeitfenster wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder 0 eintragen.",
+      "tilt_without_follow": "Diese Option wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder diese abschalten.",
+      "wind_no_speed": "Diese Wetter-Entität liefert keine Windgeschwindigkeit. Bitte eine andere Quelle wählen.",
+      "wind_not_numeric": "Dieser Sensor liefert keinen Zahlenwert. Bitte einen Windgeschwindigkeits-Sensor wählen.",
+      "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
+      "next_step_failed": "Der nächste Schritt '{step}' konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
+    },
+    "abort": {
+      "form_build_failed": "Das Formular '{step}' konnte nicht geöffnet werden: {error}. Bitte den Protokollauszug an den Entwickler senden."
+    }
+  },
+  "selector": {
+    "pause_mode": {
+      "options": {
+        "on": "Helfer AN pausiert",
+        "off": "Helfer AUS pausiert"
+      }
+    },
+    "storm_mode": {
+      "options": {
+        "raise": "Hochfahren",
+        "close": "Herunterfahren (Panzer)"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "enabled": {
+        "name": "Automatik"
+      },
+      "vacation": {
+        "name": "Urlaubsmodus"
+      },
+      "lockout": {
+        "name": "Aussperrsicherung"
+      }
+    },
+    "button": {
+      "close_now": {
+        "name": "Jetzt schließen"
+      },
+      "open_now": {
+        "name": "Jetzt öffnen"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "inactive": "Aus",
+          "idle": "Bereit",
+          "waiting": "Wartet",
+          "running": "Fährt",
+          "paused": "Pausiert",
+          "storm": "Sturmschutz",
+          "lockout": "Wartet auf Fenster"
+        }
+      },
+      "last_run": {
+        "name": "Letzter Lauf"
+      },
+      "next_close": {
+        "name": "Nächstes Schließen",
+        "state_attributes": {
+          "trigger": {
+            "name": "Auslöser",
+            "state": {
+              "fixed_time": "Feste Uhrzeit",
+              "time_helper": "Zeit-Helfer",
+              "schedule": "Zeitplan",
+              "schedule_end": "Ende des Zeitplans",
+              "sunset": "Sonnenuntergang",
+              "elevation": "Sonnenhöhe",
+              "sunrise": "Sonnenaufgang",
+              "latest": "Spätestens-Uhrzeit"
+            }
+          },
+          "unpredictable_triggers": {
+            "name": "Zusätzliche, nicht planbare Auslöser"
+          }
+        }
+      },
+      "next_open": {
+        "name": "Nächstes Öffnen",
+        "state_attributes": {
+          "trigger": {
+            "name": "Auslöser",
+            "state": {
+              "fixed_time": "Feste Uhrzeit",
+              "time_helper": "Zeit-Helfer",
+              "schedule": "Zeitplan",
+              "schedule_end": "Ende des Zeitplans",
+              "sunset": "Sonnenuntergang",
+              "elevation": "Sonnenhöhe",
+              "sunrise": "Sonnenaufgang",
+              "latest": "Spätestens-Uhrzeit"
+            }
+          },
+          "unpredictable_triggers": {
+            "name": "Zusätzliche, nicht planbare Auslöser"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "Extended ShutterControl: Entitäten fehlen",
+      "description": "In '{name}' sind diese Entitäten nicht mehr vorhanden: {entities}. Sie werden übersprungen. Öffne die Optionen der Integration, Abschnitt 'Rollläden und Fenster', und wähle sie neu aus."
+    }
+  }
+}

@@ -1,0 +1,445 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Shutters and windows",
+        "description": "All fields on this page are required: name, at least one shutter and at least one window contact (or a contact group).",
+        "data": {
+          "name": "Name",
+          "covers": "Shutters",
+          "window_sensors": "Window contacts or contact group"
+        },
+        "data_description": {
+          "covers": "All shutters these settings apply to. Add more entries for other windows.",
+          "window_sensors": "Required. Binary sensors (on = open), three-state sensors (open, tilted, closed) or a group."
+        }
+      },
+      "evening": {
+        "title": "Evening: closing",
+        "description": "When should the shutters close in the evening? Time triggers come first, triggers can be combined. Sun and illuminance run at most once per evening.",
+        "data": {
+          "evening_time": "At a fixed time",
+          "evening_time_helper": "Trigger time from helper",
+          "evening_schedule": "Schedule",
+          "evening_helper": "Night mode helper or switch",
+          "trigger_sunset": "At sunset",
+          "sunset_offset": "Sunset offset (minutes)",
+          "trigger_elevation": "At sun elevation",
+          "elevation": "Sun elevation (degrees)",
+          "trigger_lux": "On darkness (illuminance)",
+          "lux_entity": "Illuminance sensor",
+          "lux_threshold": "Threshold (lx)",
+          "earliest": "Not before",
+          "latest": "Not after",
+          "go_back": "Back to previous step"
+        },
+        "data_description": {
+          "evening_time": "Closes daily at this time. Leave empty to disable.",
+          "evening_time_helper": "Time helper (input_datetime, time only). Closes when the helper's time is reached.",
+          "evening_schedule": "Closes when the schedule turns on.",
+          "evening_helper": "Closes when the entity turns on. Also used for 'Open when night mode helper turns off'.",
+          "trigger_sunset": "Closes at sunset plus offset.",
+          "sunset_offset": "Negative = before, positive = after. Only used with 'At sunset'.",
+          "trigger_elevation": "Fires in the evening when the sun drops below the elevation.",
+          "elevation": "Example: -6° = end of civil twilight. Only used with 'At sun elevation'.",
+          "trigger_lux": "Fires in the evening when illuminance drops below the threshold.",
+          "lux_entity": "Required if the illuminance trigger is on. Only select it together with that trigger.",
+          "lux_threshold": "Only used with 'On darkness (illuminance)'.",
+          "earliest": "Only with sunset, elevation or illuminance. Earlier triggers are postponed to this time.",
+          "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet.",
+          "go_back": "Enable and submit to go back. Entries on this page are kept."
+        }
+      },
+      "morning": {
+        "title": "Morning opening",
+        "description": "Optional morning opening. Set the position in 'Positions and windows'.",
+        "data": {
+          "morning_enabled": "Enable morning opening",
+          "morning_time": "At a fixed time",
+          "morning_time_helper": "Trigger time from helper",
+          "morning_schedule": "Schedule (opens when it ends)",
+          "morning_helper_off": "Open when night mode helper turns off",
+          "morning_sunrise": "At sunrise",
+          "sunrise_offset": "Sunrise offset (minutes)",
+          "morning_earliest": "Not before (sunrise)",
+          "morning_only_if_closed": "Only open if closed",
+          "go_back": "Back to previous step"
+        },
+        "data_description": {
+          "morning_enabled": "Without this switch the morning triggers are ignored.",
+          "morning_time": "Opens daily at this time.",
+          "morning_time_helper": "Time helper (input_datetime, time only). Opens at the helper's time.",
+          "morning_schedule": "Opens when the schedule turns off.",
+          "morning_helper_off": "Opens when the night mode helper from 'Evening: closing' turns off. A helper must be selected there.",
+          "morning_sunrise": "Opens at sunrise plus offset.",
+          "sunrise_offset": "Negative = before, positive = after. Only used with 'At sunrise'.",
+          "morning_earliest": "Only with 'At sunrise'. An earlier sunrise is postponed to this time.",
+          "morning_only_if_closed": "Shutters you opened by hand beyond the vent position are left alone.",
+          "go_back": "Enable and submit to go back. Entries on this page are kept."
+        }
+      },
+      "behavior": {
+        "title": "Positions and windows",
+        "description": "Positions, window logic, lockout protection, gnat mode and window-open notification.",
+        "data": {
+          "close_position": "Closed position (%)",
+          "vent_position": "Vent position (%)",
+          "open_position": "Open position (%)",
+          "window_follow": "React to window changes",
+          "open_as_tilt": "Treat open as tilted",
+          "restore_minutes": "Restore only within (minutes)",
+          "lockout_delay": "Lockout protection: delay after closing (seconds)",
+          "gnat_mode": "Gnat mode",
+          "gnat_exclude": "Gnat mode exceptions",
+          "notify_minutes": "Window open notification after (minutes)",
+          "notify_targets": "Companion app devices",
+          "go_back": "Back to previous step"
+        },
+        "data_description": {
+          "close_position": "0 = fully closed.",
+          "vent_position": "Position when the window is open or tilted.",
+          "open_position": "Target for morning opening and storm protection.",
+          "window_follow": "Window opens: shutter moves to vent position. Window closes: shutter moves back.",
+          "open_as_tilt": "Only with 'React to window changes'. By day the shutter otherwise opens fully when the window is fully open. At night the vent position always applies.",
+          "restore_minutes": "Only with 'React to window changes' and only by day (at night it always closes). 0 = unlimited.",
+          "lockout_delay": "Only used while the 'Lockout protection' switch is on. If a door or window is fully open, closing waits until it is shut and then this long. Also applies to moving back after ventilating. 0 = right after closing.",
+          "gnat_mode": "Turns off lights in the same area when a window opens after sunset. The area comes from the window contact.",
+          "gnat_exclude": "Only with gnat mode on. These lights stay on.",
+          "notify_minutes": "Phone notification when a window stays open that long. 0 = off. From 1 minute at least one device must be selected.",
+          "notify_targets": "The notification has a 'Close shutter' button and disappears when the window closes.",
+          "go_back": "Enable and submit to go back. Entries on this page are kept."
+        }
+      },
+      "extras": {
+        "title": "Presence, pause and storm",
+        "description": "Vacation mode, pausing via helper and storm protection.",
+        "data": {
+          "presence_entities": "People or trackers for presence",
+          "away_as_vacation": "Treat absence like vacation mode",
+          "vacation_random_minutes": "Random start delay in vacation mode (minutes)",
+          "pause_entities": "Pause helpers",
+          "pause_mode": "Pause logic",
+          "wind_entity": "Wind sensor or weather entity",
+          "wind_threshold": "Wind speed threshold for storm protection",
+          "storm_mode": "Storm behavior",
+          "go_back": "Back to previous step"
+        },
+        "data_description": {
+          "presence_entities": "Optional. Home means at least one entity is 'home'.",
+          "away_as_vacation": "Only used with presence entities. If nobody is home, vacation rules apply.",
+          "vacation_random_minutes": "Presence simulation: start 0 to X minutes later. Applies to closing and opening.",
+          "pause_entities": "While the helpers are in their pause state nothing happens. With several, all must be in pause state. Storm protection and manual buttons keep working.",
+          "pause_mode": "Only used with pause helpers.",
+          "wind_entity": "For storm protection. For weather entities the wind speed is used.",
+          "wind_threshold": "Only used with a wind source. Compared raw with its value; the unit must match.",
+          "go_back": "Enable and submit to go back. Entries on this page are kept."
+        }
+      }
+    },
+    "error": {
+      "covers_required": "Please select at least one shutter.",
+      "windows_required": "Please select at least one window contact or contact group.",
+      "name_required": "Please enter a name.",
+      "entity_not_found": "This entity does not exist (anymore): {missing}. Please select again.",
+      "no_evening_trigger": "No trigger selected. Please set at least one trigger for closing.",
+      "lux_entity_required": "'On darkness' is on: please select an illuminance sensor.",
+      "lux_entity_without_trigger": "The illuminance sensor only works with 'On darkness (illuminance)'. Turn the trigger on or remove the sensor.",
+      "limit_needs_dynamic": "Not before/Not after only works with sunset, elevation or illuminance. Turn one on or clear the time.",
+      "latest_before_earliest": "'Not after' must be later than 'Not before'.",
+      "helper_needed_for_morning": "'Morning opening' uses this helper turning off. Select a helper or turn that option off.",
+      "helper_no_time": "This helper has no time. Please select a date/time helper with time.",
+      "helper_has_date": "This helper has a date and fires only once. Please use a time-only helper.",
+      "no_morning_trigger": "'Morning opening' is on but no trigger is selected. Please set at least one trigger.",
+      "helper_off_needs_helper": "No night mode helper is selected in 'Evening: closing'. Select one there or turn this option off.",
+      "limit_needs_sunrise": "'Not before' only works with 'At sunrise'. Turn the trigger on or clear the time.",
+      "vent_below_close": "Vent position must not be below the closed position.",
+      "open_not_above_close": "Open position must be above the closed position.",
+      "open_below_vent": "Open position must not be below the vent position.",
+      "no_mobile_app": "No companion app is set up. Set the notification to 0 or connect the app first.",
+      "notify_targets_required": "Please select at least one device for the window-open notification.",
+      "notify_minutes_required": "Devices are selected but the notification is off. Enter at least 1 minute or remove the devices.",
+      "gnat_exclude_without_mode": "Exceptions only work with gnat mode on. Turn the mode on or remove the exceptions.",
+      "restore_without_follow": "The time window only works with 'React to window changes'. Turn that on or enter 0.",
+      "tilt_without_follow": "This option only works with 'React to window changes'. Turn that on or turn this off.",
+      "wind_no_speed": "This weather entity provides no wind speed. Please select another source.",
+      "wind_not_numeric": "This sensor provides no numeric value. Please select a wind speed sensor.",
+      "unknown": "Unexpected error: {error}. Your input was not saved. Details are in the log.",
+      "next_step_failed": "The next step '{step}' could not be opened: {error}. Your input on this page is saved."
+    },
+    "abort": {
+      "form_build_failed": "The form '{step}' could not be opened: {error}. Please send the log excerpt to the developer."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Extended ShutterControl",
+        "menu_options": {
+          "covers": "Shutters and windows",
+          "evening": "Evening: closing",
+          "morning": "Morning opening",
+          "behavior": "Positions and windows",
+          "extras": "Presence, pause and storm"
+        }
+      },
+      "covers": {
+        "title": "Shutters and windows",
+        "description": "Shutters and window contacts of this group.",
+        "data": {
+          "covers": "Shutters",
+          "window_sensors": "Window contacts or contact group"
+        },
+        "data_description": {
+          "covers": "All shutters these settings apply to. Add more entries for other windows.",
+          "window_sensors": "Required. Binary sensors (on = open), three-state sensors (open, tilted, closed) or a group."
+        }
+      },
+      "evening": {
+        "title": "Evening: closing",
+        "description": "When should the shutters close in the evening? Time triggers come first, triggers can be combined. Sun and illuminance run at most once per evening.",
+        "data": {
+          "evening_time": "At a fixed time",
+          "evening_time_helper": "Trigger time from helper",
+          "evening_schedule": "Schedule",
+          "evening_helper": "Night mode helper or switch",
+          "trigger_sunset": "At sunset",
+          "sunset_offset": "Sunset offset (minutes)",
+          "trigger_elevation": "At sun elevation",
+          "elevation": "Sun elevation (degrees)",
+          "trigger_lux": "On darkness (illuminance)",
+          "lux_entity": "Illuminance sensor",
+          "lux_threshold": "Threshold (lx)",
+          "earliest": "Not before",
+          "latest": "Not after"
+        },
+        "data_description": {
+          "evening_time": "Closes daily at this time. Leave empty to disable.",
+          "evening_time_helper": "Time helper (input_datetime, time only). Closes when the helper's time is reached.",
+          "evening_schedule": "Closes when the schedule turns on.",
+          "evening_helper": "Closes when the entity turns on. Also used for 'Open when night mode helper turns off'.",
+          "trigger_sunset": "Closes at sunset plus offset.",
+          "sunset_offset": "Negative = before, positive = after. Only used with 'At sunset'.",
+          "trigger_elevation": "Fires in the evening when the sun drops below the elevation.",
+          "elevation": "Example: -6° = end of civil twilight. Only used with 'At sun elevation'.",
+          "trigger_lux": "Fires in the evening when illuminance drops below the threshold.",
+          "lux_entity": "Required if the illuminance trigger is on. Only select it together with that trigger.",
+          "lux_threshold": "Only used with 'On darkness (illuminance)'.",
+          "earliest": "Only with sunset, elevation or illuminance. Earlier triggers are postponed to this time.",
+          "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet."
+        }
+      },
+      "morning": {
+        "title": "Morning opening",
+        "description": "Optional morning opening. Set the position in 'Positions and windows'.",
+        "data": {
+          "morning_enabled": "Enable morning opening",
+          "morning_time": "At a fixed time",
+          "morning_time_helper": "Trigger time from helper",
+          "morning_schedule": "Schedule (opens when it ends)",
+          "morning_helper_off": "Open when night mode helper turns off",
+          "morning_sunrise": "At sunrise",
+          "sunrise_offset": "Sunrise offset (minutes)",
+          "morning_earliest": "Not before (sunrise)",
+          "morning_only_if_closed": "Only open if closed"
+        },
+        "data_description": {
+          "morning_enabled": "Without this switch the morning triggers are ignored.",
+          "morning_time": "Opens daily at this time.",
+          "morning_time_helper": "Time helper (input_datetime, time only). Opens at the helper's time.",
+          "morning_schedule": "Opens when the schedule turns off.",
+          "morning_helper_off": "Opens when the night mode helper from 'Evening: closing' turns off. A helper must be selected there.",
+          "morning_sunrise": "Opens at sunrise plus offset.",
+          "sunrise_offset": "Negative = before, positive = after. Only used with 'At sunrise'.",
+          "morning_earliest": "Only with 'At sunrise'. An earlier sunrise is postponed to this time.",
+          "morning_only_if_closed": "Shutters you opened by hand beyond the vent position are left alone."
+        }
+      },
+      "behavior": {
+        "title": "Positions and windows",
+        "description": "Positions, window logic, lockout protection, gnat mode and window-open notification.",
+        "data": {
+          "close_position": "Closed position (%)",
+          "vent_position": "Vent position (%)",
+          "open_position": "Open position (%)",
+          "window_follow": "React to window changes",
+          "open_as_tilt": "Treat open as tilted",
+          "restore_minutes": "Restore only within (minutes)",
+          "lockout_delay": "Lockout protection: delay after closing (seconds)",
+          "gnat_mode": "Gnat mode",
+          "gnat_exclude": "Gnat mode exceptions",
+          "notify_minutes": "Window open notification after (minutes)",
+          "notify_targets": "Companion app devices"
+        },
+        "data_description": {
+          "close_position": "0 = fully closed.",
+          "vent_position": "Position when the window is open or tilted.",
+          "open_position": "Target for morning opening and storm protection.",
+          "window_follow": "Window opens: shutter moves to vent position. Window closes: shutter moves back.",
+          "open_as_tilt": "Only with 'React to window changes'. By day the shutter otherwise opens fully when the window is fully open. At night the vent position always applies.",
+          "restore_minutes": "Only with 'React to window changes' and only by day (at night it always closes). 0 = unlimited.",
+          "lockout_delay": "Only used while the 'Lockout protection' switch is on. If a door or window is fully open, closing waits until it is shut and then this long. Also applies to moving back after ventilating. 0 = right after closing.",
+          "gnat_mode": "Turns off lights in the same area when a window opens after sunset. The area comes from the window contact.",
+          "gnat_exclude": "Only with gnat mode on. These lights stay on.",
+          "notify_minutes": "Phone notification when a window stays open that long. 0 = off. From 1 minute at least one device must be selected.",
+          "notify_targets": "The notification has a 'Close shutter' button and disappears when the window closes."
+        }
+      },
+      "extras": {
+        "title": "Presence, pause and storm",
+        "description": "Vacation mode, pausing via helper and storm protection.",
+        "data": {
+          "presence_entities": "People or trackers for presence",
+          "away_as_vacation": "Treat absence like vacation mode",
+          "vacation_random_minutes": "Random start delay in vacation mode (minutes)",
+          "pause_entities": "Pause helpers",
+          "pause_mode": "Pause logic",
+          "wind_entity": "Wind sensor or weather entity",
+          "wind_threshold": "Wind speed threshold for storm protection",
+          "storm_mode": "Storm behavior"
+        },
+        "data_description": {
+          "presence_entities": "Optional. Home means at least one entity is 'home'.",
+          "away_as_vacation": "Only used with presence entities. If nobody is home, vacation rules apply.",
+          "vacation_random_minutes": "Presence simulation: start 0 to X minutes later. Applies to closing and opening.",
+          "pause_entities": "While the helpers are in their pause state nothing happens. With several, all must be in pause state. Storm protection and manual buttons keep working.",
+          "pause_mode": "Only used with pause helpers.",
+          "wind_entity": "For storm protection. For weather entities the wind speed is used.",
+          "wind_threshold": "Only used with a wind source. Compared raw with its value; the unit must match."
+        }
+      }
+    },
+    "error": {
+      "covers_required": "Please select at least one shutter.",
+      "windows_required": "Please select at least one window contact or contact group.",
+      "name_required": "Please enter a name.",
+      "entity_not_found": "This entity does not exist (anymore): {missing}. Please select again.",
+      "no_evening_trigger": "No trigger selected. Please set at least one trigger for closing.",
+      "lux_entity_required": "'On darkness' is on: please select an illuminance sensor.",
+      "lux_entity_without_trigger": "The illuminance sensor only works with 'On darkness (illuminance)'. Turn the trigger on or remove the sensor.",
+      "limit_needs_dynamic": "Not before/Not after only works with sunset, elevation or illuminance. Turn one on or clear the time.",
+      "latest_before_earliest": "'Not after' must be later than 'Not before'.",
+      "helper_needed_for_morning": "'Morning opening' uses this helper turning off. Select a helper or turn that option off.",
+      "helper_no_time": "This helper has no time. Please select a date/time helper with time.",
+      "helper_has_date": "This helper has a date and fires only once. Please use a time-only helper.",
+      "no_morning_trigger": "'Morning opening' is on but no trigger is selected. Please set at least one trigger.",
+      "helper_off_needs_helper": "No night mode helper is selected in 'Evening: closing'. Select one there or turn this option off.",
+      "limit_needs_sunrise": "'Not before' only works with 'At sunrise'. Turn the trigger on or clear the time.",
+      "vent_below_close": "Vent position must not be below the closed position.",
+      "open_not_above_close": "Open position must be above the closed position.",
+      "open_below_vent": "Open position must not be below the vent position.",
+      "no_mobile_app": "No companion app is set up. Set the notification to 0 or connect the app first.",
+      "notify_targets_required": "Please select at least one device for the window-open notification.",
+      "notify_minutes_required": "Devices are selected but the notification is off. Enter at least 1 minute or remove the devices.",
+      "gnat_exclude_without_mode": "Exceptions only work with gnat mode on. Turn the mode on or remove the exceptions.",
+      "restore_without_follow": "The time window only works with 'React to window changes'. Turn that on or enter 0.",
+      "tilt_without_follow": "This option only works with 'React to window changes'. Turn that on or turn this off.",
+      "wind_no_speed": "This weather entity provides no wind speed. Please select another source.",
+      "wind_not_numeric": "This sensor provides no numeric value. Please select a wind speed sensor.",
+      "unknown": "Unexpected error: {error}. Your input was not saved. Details are in the log.",
+      "next_step_failed": "The next step '{step}' could not be opened: {error}. Your input on this page is saved."
+    },
+    "abort": {
+      "form_build_failed": "The form '{step}' could not be opened: {error}. Please send the log excerpt to the developer."
+    }
+  },
+  "selector": {
+    "pause_mode": {
+      "options": {
+        "on": "Helper ON pauses",
+        "off": "Helper OFF pauses"
+      }
+    },
+    "storm_mode": {
+      "options": {
+        "raise": "Raise",
+        "close": "Lower (armor)"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "enabled": {
+        "name": "Automation"
+      },
+      "vacation": {
+        "name": "Vacation mode"
+      },
+      "lockout": {
+        "name": "Lockout protection"
+      }
+    },
+    "button": {
+      "close_now": {
+        "name": "Close now"
+      },
+      "open_now": {
+        "name": "Open now"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "inactive": "Off",
+          "idle": "Ready",
+          "waiting": "Waiting",
+          "running": "Running",
+          "paused": "Paused",
+          "storm": "Storm protection",
+          "lockout": "Waiting for window"
+        }
+      },
+      "last_run": {
+        "name": "Last run"
+      },
+      "next_close": {
+        "name": "Next closing",
+        "state_attributes": {
+          "trigger": {
+            "name": "Trigger",
+            "state": {
+              "fixed_time": "Fixed time",
+              "time_helper": "Time helper",
+              "schedule": "Schedule",
+              "schedule_end": "End of schedule",
+              "sunset": "Sunset",
+              "elevation": "Sun elevation",
+              "sunrise": "Sunrise",
+              "latest": "Not-after time"
+            }
+          },
+          "unpredictable_triggers": {
+            "name": "Additional unpredictable triggers"
+          }
+        }
+      },
+      "next_open": {
+        "name": "Next opening",
+        "state_attributes": {
+          "trigger": {
+            "name": "Trigger",
+            "state": {
+              "fixed_time": "Fixed time",
+              "time_helper": "Time helper",
+              "schedule": "Schedule",
+              "schedule_end": "End of schedule",
+              "sunset": "Sunset",
+              "elevation": "Sun elevation",
+              "sunrise": "Sunrise",
+              "latest": "Not-after time"
+            }
+          },
+          "unpredictable_triggers": {
+            "name": "Additional unpredictable triggers"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "Extended ShutterControl: entities missing",
+      "description": "In '{name}' these entities no longer exist: {entities}. They are skipped. Open the integration options, section 'Shutters and windows', and select them again."
+    }
+  }
+}

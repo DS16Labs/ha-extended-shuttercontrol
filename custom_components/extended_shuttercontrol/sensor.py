@@ -1,0 +1,117 @@
+"""Sensoren: Status, letzter Lauf, naechstes Schliessen und naechstes Oeffnen."""
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from . import ShutterConfigEntry
+from . import const as k
+from .controller import ShutterController
+from .entity import ShutterEntity
+
+PARALLEL_UPDATES = 0
+
+# Werte des Attributs "trigger" (in den Uebersetzungen beschriftet)
+TRIGGERS = [
+    "fixed_time", "time_helper", "schedule", "schedule_end", "sunset", "elevation", "sunrise", "latest",
+]
+
+
+def _status_attrs(c: ShutterController) -> dict[str, Any]:
+    return {
+        "last_phase": c.last_phase,
+        "last_reason": c.last_reason,
+        "last_result": c.last_result,
+        "night_active": c.night_active,
+        "vacation_mode": c.vacation_mode(),
+        "paused": c.paused,
+        "storm_active": c.storm_active,
+        "lockout_waiting": c.lockout_waiting,
+        "covers": c.covers(),
+        "window_sensors": c.windows(),
+    }
+
+
+def _next_attrs(phase: str) -> Callable[[ShutterController], dict[str, Any]]:
+    def attrs(c: ShutterController) -> dict[str, Any]:
+        event = c.next_events[phase] if c.enabled else None
+        return {
+            "trigger": event.reason if event else None,
+            "unpredictable_triggers": c.unpredictable[phase],
+        }
+
+    return attrs
+
+
+@dataclass(frozen=True, kw_only=True)
+class ShutterSensorDescription(SensorEntityDescription):
+    """Beschreibung eines Sensors mit Wert- und Attributfunktion."""
+
+    value_fn: Callable[[ShutterController], str | datetime | None]
+    attrs_fn: Callable[[ShutterController], dict[str, Any]] | None = None
+
+
+SENSORS: tuple[ShutterSensorDescription, ...] = (
+    ShutterSensorDescription(
+        key="status",
+        translation_key="status",
+        device_class=SensorDeviceClass.ENUM,
+        options=k.STATUSES,
+        value_fn=lambda c: c.display_status,
+        attrs_fn=_status_attrs,
+    ),
+    ShutterSensorDescription(
+        key="next_close",
+        translation_key="next_close",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: c.next_time(k.PHASE_EVENING),
+        attrs_fn=_next_attrs(k.PHASE_EVENING),
+    ),
+    ShutterSensorDescription(
+        key="next_open",
+        translation_key="next_open",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: c.next_time(k.PHASE_MORNING),
+        attrs_fn=_next_attrs(k.PHASE_MORNING),
+    ),
+    ShutterSensorDescription(
+        key="last_run",
+        translation_key="last_run",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: c.last_run,
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ShutterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    async_add_entities(ShutterSensor(entry.runtime_data, description) for description in SENSORS)
+
+
+class ShutterSensor(ShutterEntity, SensorEntity):
+    """Sensor, der den Zustand des Controllers anzeigt."""
+
+    entity_description: ShutterSensorDescription
+
+    def __init__(self, controller: ShutterController, description: ShutterSensorDescription) -> None:
+        super().__init__(controller, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> str | datetime | None:
+        return self.entity_description.value_fn(self.controller)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.entity_description.attrs_fn is None:
+            return None
+        return self.entity_description.attrs_fn(self.controller)

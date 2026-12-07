@@ -1,0 +1,136 @@
+<p align="center"><img src="custom_components/extended_shuttercontrol/brand/logo@2x.png" alt="Extended ShutterControl" height="96"></p>
+
+# Extended ShutterControl
+
+Zentrale Rollladensteuerung für Abend und Morgen als Home Assistant Integration.
+Herausgeber: **DS16Labs**. Version **1.2.2**. Benötigt Home Assistant 2025.3 oder neuer
+(das Integrations-Icon erscheint ab 2026.3).
+
+## Installation
+
+### Über den Marketplace (Home Assistant 2026.11 oder neuer)
+1. Einstellungen, Marketplace, oben rechts "Add from link".
+2. `https://github.com/DS16Labs/ha-extended-shuttercontrol` eintragen, Typ Integration.
+3. "Install" wählen. Die Einrichtung startet direkt.
+
+### Manuell
+1. Den Ordner `custom_components/extended_shuttercontrol` nach `/config/custom_components/` kopieren.
+   Der Ordner muss entpackt dort liegen, eine ZIP-Datei wird nicht gelesen.
+2. Home Assistant neu starten.
+3. Einstellungen, Geräte & Dienste, Integration hinzufügen, "Extended ShutterControl".
+
+## Konzept
+
+**Ein Eintrag pro Fenster oder Raum.** Im ersten Schritt wählst du Name, Rollläden und Fensterkontakte
+(einzelne Sensoren oder eine Kontakt-Gruppe). Alle drei Angaben sind Pflicht. Alle weiteren Einstellungen
+gelten für diese Rollläden. Für weitere Fenster legst du weitere Einträge an.
+
+Jede Eingabe wird beim Absenden geprüft. Fehler erscheinen direkt am betroffenen Feld und nennen, was zu tun ist.
+Ein ausgefülltes Feld, das in der gewählten Kombination nichts bewirken würde, wird ebenfalls gemeldet.
+
+Ab Schritt 2 gibt es unten den Schalter "Zurück zum vorherigen Schritt": aktivieren und absenden. Die Eingaben
+der aktuellen Seite bleiben erhalten. Später änderst du die Einstellungen abschnittsweise über das Zahnrad
+der Integration.
+
+## Funktionen
+
+### Abend: Schließen
+Auslöser (kombinierbar): fester Zeitpunkt, Zeit-Helfer (`input_datetime`, nur Uhrzeit), Zeitplan,
+Nachtmodus-Helfer, Sonnenuntergang mit Versatz, Sonnenhöhe, Helligkeit. Dazu "Frühestens" und "Spätestens".
+Sonne, Sonnenhöhe und Helligkeit lösen höchstens einmal pro 12 Stunden aus. Zeitpunkte, Zeitplan und Helfer
+lösen immer aus.
+
+### Morgens öffnen (optional)
+Fester Zeitpunkt, Zeit-Helfer, Ende eines Zeitplans, Ausschalten des Nachtmodus-Helfers, Sonnenaufgang mit
+Versatz und "Frühestens". Option "Nur öffnen, wenn geschlossen" lässt von Hand geöffnete Rollläden in Ruhe.
+
+### Positionen und Fenster
+- Positionen für geschlossen, Lüftung und geöffnet sind einstellbar (0 % = zu, 100 % = offen).
+- Fenster gekippt: Lüftungsposition. Fenster offen: nachts Lüftungsposition, tagsüber ganz auf.
+  Für einfache Kontakte (nur offen/zu) gibt es die Option "Offenes Fenster wie gekippt behandeln".
+- Nach dem Schließen des Fensters fährt der Rollladen zurück, optional nur innerhalb einer Zeitspanne.
+  Von Hand verstellte Rollläden bleiben unberührt.
+- Mückenmodus: Wird nach Sonnenuntergang ein Fenster geöffnet, gehen die Lichter im selben Bereich aus.
+  Ausnahmen sind wählbar.
+- Fenster-offen-Meldung aufs Handy (Companion App) mit Button "Rollladen schließen". Die Meldung verschwindet
+  beim Schließen des Fensters. Der Button schließt sofort wie ein Wandtaster.
+
+### Aussperrsicherung
+Schalter "Aussperrsicherung", standardmäßig an. Die Wartezeit stellst du unter "Positionen und Fenster" ein.
+- Ist ein Fenster oder eine Tür beim Schließen ganz offen, bleiben die Rollläden oben. Sobald es zu ist,
+  warten sie die eingestellte Zeit (Standard 10 Sekunden) und schließen dann. Wird es in der Wartezeit wieder
+  geöffnet, beginnt das Warten von vorn. Der Status zeigt "Wartet auf Fenster".
+- Gekippt fährt auf die Lüftungsposition.
+- Gilt für den Abendlauf, den Button "Jetzt schließen" und das Zurückfahren nach dem Lüften.
+  Nicht für den Sturmschutz und nicht für den Button in der Fenster-offen-Meldung.
+- Alle Kontakte eines Eintrags wirken auf alle seine Rollläden. Soll eine Balkontür nur ihren eigenen
+  Rollladen sperren, lege für sie einen eigenen Eintrag an.
+- Ausschalten während des Wartens löst keine sofortige Fahrt aus. Die Rollläden schließen dann ohne
+  Wartezeit, sobald das Fenster zu ist.
+
+### Anwesenheit, Pause und Sturm
+- Urlaubsmodus (Schalter oder automatisch bei Abwesenheit): zufällig verzögerter Start zur
+  Anwesenheitssimulation, gekippte Fenster zählen als geschlossen.
+- Pause: ein oder mehrere `input_boolean`-Helfer, wahlweise pausiert "AN" oder "AUS". Bei mehreren müssen alle
+  im Pausier-Zustand sein. Endet die Pause, wird ein inzwischen aktiver Nachtmodus nachgeholt.
+- Sturmschutz: Windsensor oder Wetter-Entität mit Schwelle. Bei Überschreitung fahren die Rollläden hoch
+  oder, im Panzer-Modus, herunter. Der Sturmschutz hat Vorrang vor allem anderen.
+
+Prioritäten: Sturmschutz, Pause, Aussperrsicherung, Nacht, Komfortfunktionen.
+
+## Entitäten
+
+| Entität | Zweck |
+| --- | --- |
+| Schalter "Automatik" | Schaltet alle automatischen Läufe ein oder aus |
+| Schalter "Urlaubsmodus" | Anwesenheitssimulation |
+| Schalter "Aussperrsicherung" | Siehe oben |
+| Button "Jetzt schließen" / "Jetzt öffnen" | Sofortiger Lauf, unabhängig von Automatik und Pause, nie gegen den Sturmschutz |
+| Sensor "Status" | Aus, Bereit, Wartet, Fährt, Pausiert, Sturmschutz, Wartet auf Fenster |
+| Sensor "Nächstes Schließen" / "Nächstes Öffnen" | Zeitpunkt des nächsten planbaren Auslösers, mit Auslöser als Attribut |
+| Sensor "Letzter Lauf" | Diagnose |
+
+Die Schalter behalten ihren Zustand über Neustarts. Nachtmodus-Helfer und Helligkeit sind nicht planbar.
+Sie stehen bei den Zeit-Sensoren im Attribut "Zusätzliche, nicht planbare Auslöser" und können früher auslösen.
+
+## Events
+
+- `extended_shuttercontrol_finished` nach jedem Lauf, mit `phase`, `reason`, `moved`, `ventilation`,
+  `lockout_waiting`, `skipped`, `failed`, `vacation_mode`.
+- `extended_shuttercontrol_storm` beim Sturmschutz, mit `moved` und `mode`.
+
+Beispiel für eine Benachrichtigung:
+
+```yaml
+alias: "Rollläden: Abendlauf melden"
+triggers:
+  - trigger: event
+    event_type: extended_shuttercontrol_finished
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.phase == 'evening' }}"
+actions:
+  - action: notify.notify
+    continue_on_error: true
+    data:
+      message: >-
+        {{ trigger.event.data.name }}: {{ trigger.event.data.moved | length }} geschlossen,
+        {{ trigger.event.data.lockout_waiting | length }} warten auf ein Fenster.
+mode: single
+```
+
+## Diagnose und Fehlermeldungen
+
+- Fehlen konfigurierte Rollläden oder Fensterkontakte, erscheint unter Einstellungen, Reparaturen ein Hinweis.
+- Über die drei Punkte der Integration, "Diagnose herunterladen", erhältst du Einstellungen und Zustand als
+  Datei. Sie enthält keine Zugangsdaten.
+- Fehler bitte als [Issue](https://github.com/DS16Labs/ha-extended-shuttercontrol/issues) melden, mit
+  Diagnose-Datei und Protokollauszug (Filter `extended_shuttercontrol`).
+
+## Änderungen
+
+**1.2.2** Erste Veröffentlichung.
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).

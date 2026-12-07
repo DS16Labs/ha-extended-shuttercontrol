@@ -1,0 +1,13 @@
+{
+  "domain": "extended_shuttercontrol",
+  "name": "Extended ShutterControl",
+  "codeowners": ["@DS16Labs"],
+  "config_flow": true,
+  "dependencies": ["sun", "cover"],
+  "documentation": "https://github.com/DS16Labs/ha-extended-shuttercontrol",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/DS16Labs/ha-extended-shuttercontrol/issues",
+  "requirements": [],
+  "version": "1.2.2"
+}

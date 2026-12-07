@@ -1,0 +1,48 @@
+{
+  "entity": {
+    "switch": {
+      "enabled": {
+        "default": "mdi:window-shutter-auto"
+      },
+      "vacation": {
+        "default": "mdi:palm-tree"
+      },
+      "lockout": {
+        "default": "mdi:shield-home",
+        "state": {
+          "off": "mdi:shield-off-outline"
+        }
+      }
+    },
+    "button": {
+      "close_now": {
+        "default": "mdi:window-shutter"
+      },
+      "open_now": {
+        "default": "mdi:window-shutter-open"
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:weather-sunset-down",
+        "state": {
+          "inactive": "mdi:pause-circle-outline",
+          "waiting": "mdi:timer-sand",
+          "running": "mdi:window-shutter-settings",
+          "paused": "mdi:pause-circle",
+          "storm": "mdi:weather-windy",
+          "lockout": "mdi:door-open"
+        }
+      },
+      "last_run": {
+        "default": "mdi:history"
+      },
+      "next_close": {
+        "default": "mdi:arrow-collapse-down"
+      },
+      "next_open": {
+        "default": "mdi:arrow-expand-up"
+      }
+    }
+  }
+}
