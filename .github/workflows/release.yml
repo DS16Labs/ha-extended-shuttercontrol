@@ -1,23 +1,37 @@
-name: Release
+name: Prüfen und veröffentlichen
 
-# Erstellt Tag und GitHub-Release, sobald auf main eine Version liegt,
-# fuer die es noch kein Release gibt. Der Marketplace zeigt Versionen nur an,
-# wenn Releases existieren.
+# 1. hassfest prueft die Integration mit dem offiziellen Werkzeug von Home Assistant.
+# 2. Nur wenn das klappt: Tag und GitHub-Release fuer die Version aus manifest.json anlegen,
+#    falls es dafuer noch keins gibt. Der Marketplace zeigt Versionen nur bei Releases an.
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: hassfest
+        uses: home-assistant/actions/hassfest@master
+
   release:
+    name: Release
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Code holen

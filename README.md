@@ -3,7 +3,7 @@
 # Extended ShutterControl
 
 Zentrale Rollladensteuerung für Abend und Morgen als Home Assistant Integration.
-Herausgeber: **DS16Labs**. Version **1.3.0**. Benötigt Home Assistant 2025.3 oder neuer
+Herausgeber: **DS16Labs**. Version **1.4.0**. Benötigt Home Assistant 2025.3 oder neuer
 (das Integrations-Icon erscheint ab 2026.3).
 
 ## Installation
@@ -98,6 +98,21 @@ Schalter "Aussperrsicherung", standardmäßig an. Die Wartezeit stellst du unter
 
 Prioritäten: Sturmschutz, Pause, Aussperrsicherung, Nacht, Komfortfunktionen.
 
+### Fensterkontakt ohne Auskunft
+Gibt ein Fensterkontakt keine Auskunft (leere Batterie, Funkstörung, gelöschte Entität), gilt er beim Schließen
+als offen. Mit Aussperrsicherung bleiben die Rollläden dann oben, ohne sie fahren sie nur auf die
+Lüftungsposition. Der Ausfall selbst bewegt keinen Rollladen. Hält er länger als 2 Minuten an, erscheint unter
+Einstellungen, Reparaturen ein Hinweis mit dem Namen des Kontakts. Ist der Kontakt wieder erreichbar,
+verschwindet der Hinweis und wartende Rollläden schließen wie gewohnt.
+
+### Logbuch und Testmodus
+- Jeder Vorgang erscheint im Logbuch beim Status-Sensor der Gruppe, mit Grund und Zielposition, z. B.
+  „Schließen (Sonnenuntergang): Wohnzimmer links auf 0 %“ oder „wartet auf geschlossenes Fenster: Balkontür“.
+  Auch übersprungene Läufe, der Mückenmodus und ausgefallene Kontakte werden vermerkt.
+- Schalter „Testmodus“: Die Steuerung rechnet alles wie gewohnt durch, schaltet aber nichts, weder Rollläden
+  noch Lichter oder Handy-Meldungen. Im Logbuch steht, was passiert wäre. Ideal, um neue Einstellungen
+  gefahrlos auszuprobieren. Der Testmodus übersteht Neustarts, also nach dem Ausprobieren wieder ausschalten.
+
 ## Entitäten
 
 | Entität | Zweck |
@@ -105,6 +120,7 @@ Prioritäten: Sturmschutz, Pause, Aussperrsicherung, Nacht, Komfortfunktionen.
 | Schalter "Automatik" | Schaltet alle automatischen Läufe ein oder aus |
 | Schalter "Urlaubsmodus" | Anwesenheitssimulation |
 | Schalter "Aussperrsicherung" | Siehe oben |
+| Schalter "Testmodus" | Siehe oben (unter Konfiguration des Geräts) |
 | Button "Jetzt schließen" / "Jetzt öffnen" | Sofortiger Lauf, unabhängig von Automatik und Pause, nie gegen den Sturmschutz |
 | Sensor "Status" | Aus, Bereit, Wartet, Fährt, Pausiert, Sturmschutz, Wartet auf Fenster |
 | Sensor "Nächstes Schließen" / "Nächstes Öffnen" | Zeitpunkt des nächsten planbaren Auslösers, mit Auslöser als Attribut |
@@ -116,7 +132,7 @@ Sie stehen bei den Zeit-Sensoren im Attribut "Zusätzliche, nicht planbare Ausl�
 ## Events
 
 - `extended_shuttercontrol_finished` nach jedem Lauf, mit `phase`, `reason`, `moved`, `ventilation`,
-  `lockout_waiting`, `skipped`, `failed`, `vacation_mode` und `free_day` (nur mit Arbeitstag-Sensor).
+  `lockout_waiting`, `skipped`, `failed`, `vacation_mode`, `test_mode` und `free_day` (nur mit Arbeitstag-Sensor).
 - `extended_shuttercontrol_storm` beim Sturmschutz, mit `moved` und `mode`.
 
 Beispiel für eine Benachrichtigung:
@@ -148,6 +164,14 @@ mode: single
   Diagnose-Datei und Protokollauszug (Filter `extended_shuttercontrol`).
 
 ## Änderungen
+
+**1.4.0**
+- Neu: Logbuch-Einträge für jeden Vorgang, mit Grund und Zielposition.
+- Neu: Schalter „Testmodus“. Alles wird berechnet und im Logbuch vermerkt, aber nichts geschaltet.
+- Neu: Ein Fensterkontakt ohne Auskunft gilt beim Schließen als offen. Nach 2 Minuten erscheint ein
+  Reparaturhinweis, der von selbst verschwindet, wenn der Kontakt wieder erreichbar ist. Bisher galt er als
+  geschlossen, sodass die Aussperrsicherung nicht griff.
+- Neu: Vor jedem Release prüft GitHub die Integration mit hassfest, dem Prüfwerkzeug von Home Assistant.
 
 **1.3.0**
 - Neu: Eigene Schließ- und Öffnungszeiten für Wochenenden und Feiertage über einen Workday-Sensor.

@@ -10,7 +10,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .controller import STORE_VERSION, ShutterController, issue_id, store_key
+from .controller import STORE_VERSION, ShutterController, contact_issue_id, issue_id, store_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,6 +38,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ShutterConfigEntry) -> 
     """Gespeicherten Zustand und Reparaturhinweis eines geloeschten Eintrags entfernen."""
     await Store(hass, STORE_VERSION, store_key(entry.entry_id)).async_remove()
     ir.async_delete_issue(hass, DOMAIN, issue_id(entry.entry_id))
+    ir.async_delete_issue(hass, DOMAIN, contact_issue_id(entry.entry_id))
 
 
 async def _async_reload(hass: HomeAssistant, entry: ShutterConfigEntry) -> None:

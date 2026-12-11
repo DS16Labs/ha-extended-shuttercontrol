@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
-from homeassistant.const import STATE_ON
+from homeassistant.const import STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -48,6 +48,14 @@ SWITCHES: tuple[ShutterSwitchDescription, ...] = (
         default=True,
         value_fn=lambda c: c.lockout,
         set_fn=lambda c, v: c.async_set_lockout(v),
+    ),
+    ShutterSwitchDescription(
+        key="test_mode",
+        translation_key="test_mode",
+        entity_category=EntityCategory.CONFIG,
+        default=False,
+        value_fn=lambda c: c.test_mode,
+        set_fn=lambda c, v: c.async_set_test_mode(v),
     ),
 )
 

@@ -11,6 +11,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.components.cover import CoverEntityFeature
+from homeassistant.components.logbook import async_log_entry
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -58,6 +59,15 @@ _TILTED = {"tilted", "tilt", "gekippt", "kipp"}
 _INVALID = (STATE_UNAVAILABLE, STATE_UNKNOWN)
 _RANK = {"closed": 0, "tilted": 1, "open": 2}
 DAYTYPE_DAYS = 4  # so viele Tage ab heute wird die Tagesart vorab abgefragt
+CONTACT_GRACE_SECONDS = 120  # so lange darf ein Fensterkontakt ausfallen, bevor ein Reparaturhinweis erscheint
+
+# Texte fuer das Logbuch
+_REASONS = {
+    "sunset": "Sonnenuntergang", "elevation": "Sonnenhöhe", "lux": "Helligkeit", "fixed_time": "feste Uhrzeit",
+    "time_helper": "Zeit-Helfer", "schedule": "Zeitplan", "schedule_end": "Ende des Zeitplans",
+    "helper": "Nachtmodus-Helfer", "helper_off": "Nachtmodus-Helfer aus", "latest": "Spätestens",
+    "sunrise": "Sonnenaufgang", "manual": "Button", "resume": "Ende der Pause",
+}
 
 # Felder je Phase und Tagesart: (Arbeitstag, freier Tag)
 _FIELDS = {
@@ -116,6 +126,16 @@ def issue_id(entry_id: str) -> str:
     return f"missing_entities_{entry_id}"
 
 
+def contact_issue_id(entry_id: str) -> str:
+    return f"contact_unavailable_{entry_id}"
+
+
+def reason_text(reason: str) -> str:
+    base = reason.removesuffix("_postponed")
+    text = _REASONS.get(base, base)
+    return f"{text}, verschoben" if reason.endswith("_postponed") else text
+
+
 class ShutterController:
     """Verwaltet Ausloeser, Laeufe, Fensterlogik, Aussperrsicherung, Pause und Sturmschutz."""
 
@@ -125,6 +145,7 @@ class ShutterController:
         self.enabled = True
         self.vacation = False
         self.lockout = True
+        self.test_mode = False
         self.status = k.STATUS_IDLE
         self.last_run: datetime | None = None
         self.last_reason: str | None = None
@@ -149,6 +170,7 @@ class ShutterController:
         self._notice_sent = False
         self._free: dict[date, bool] = {}  # Tagesart-Zwischenspeicher: True = freier Tag
         self._daytype_warned: date | None = None
+        self._contact_unsub: CALLBACK_TYPE | None = None
         self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, store_key(entry.entry_id))
 
     # ------------------------------------------------------------------ Basis
@@ -298,6 +320,7 @@ class ShutterController:
     async def _async_on_started(self, _hass: HomeAssistant) -> None:
         """Nach dem Start: fehlende Entitaeten melden, Planung und Aussperrsicherung pruefen."""
         self.check_missing_entities()
+        self._check_contacts_soon()
         if self.options.get(k.CONF_WORKDAY_SENSOR):
             await self._async_update_daytypes()
         else:
@@ -313,7 +336,7 @@ class ShutterController:
         for unsub in self._postponed.values():
             unsub()
         self._postponed.clear()
-        for attr in ("_timer_unsub", "_notice_unsub", "_lockout_unsub"):
+        for attr in ("_timer_unsub", "_notice_unsub", "_lockout_unsub", "_contact_unsub"):
             if (unsub := getattr(self, attr)) is not None:
                 unsub()
                 setattr(self, attr, None)
@@ -378,6 +401,8 @@ class ShutterController:
             "vacation": self.vacation,
             "vacation_mode": self.vacation_mode(),
             "lockout": self.lockout,
+            "test_mode": self.test_mode,
+            "unavailable_contacts": self.unavailable_contacts(),
             "lockout_waiting": self.lockout_waiting,
             "paused": self.paused,
             "storm_active": self.storm_active,
@@ -415,9 +440,36 @@ class ShutterController:
         self._notify()
 
     @callback
+    def async_set_test_mode(self, value: bool) -> None:
+        """Testmodus: alles wird berechnet und ins Logbuch geschrieben, aber nichts geschaltet."""
+        if value != self.test_mode:
+            self.test_mode = value
+            self._log("Testmodus eingeschaltet. Es wird nichts mehr geschaltet." if value
+                      else "Testmodus ausgeschaltet.", raw=True)
+        self._notify()
+
+    @callback
     def async_run_now(self, phase: str) -> None:
         """Manueller Lauf: ignoriert Automatik-Schalter, Pause und Zufallsverzoegerung, nicht die Aussperrsicherung."""
         self._spawn(self._async_run(phase, "manual", force=True), f"manual_{phase}")
+
+    # -------------------------------------------------------- Logbuch
+    def _name(self, entity_id: str) -> str:
+        st = self.hass.states.get(entity_id)
+        return st.name if st is not None and getattr(st, "name", None) else entity_id
+
+    def _moves_text(self, moves: list[tuple[str, int]]) -> str:
+        return ", ".join(f"{self._name(cover)} auf {target} %" for cover, target in moves)
+
+    @callback
+    def _log(self, message: str, *, raw: bool = False) -> None:
+        """Eintrag im Logbuch, beim Statussensor der Gruppe. Im Testmodus mit Hinweis."""
+        text = message if raw or not self.test_mode else f"Testmodus, nichts geschaltet: {message}"
+        entity_id = er.async_get(self.hass).async_get_entity_id("sensor", DOMAIN, f"{self.entry.entry_id}_status")
+        try:
+            async_log_entry(self.hass, self.entry.title, text, DOMAIN, entity_id)
+        except Exception:  # noqa: BLE001 - das Logbuch darf die Steuerung nie stoeren
+            _LOGGER.debug("Logbuch-Eintrag fehlgeschlagen: %s", text, exc_info=True)
 
     # ------------------------------------------------------- Tagesart
     @property
@@ -750,17 +802,23 @@ class ShutterController:
         close, vent, open_ = int(o[k.CONF_CLOSE_POSITION]), int(o[k.CONF_VENT_POSITION]), int(o[k.CONF_OPEN_POSITION])
         return close, max(close, vent), max(vent, open_)
 
-    def _window_state(self, vacation: bool) -> str:
+    def unavailable_contacts(self) -> list[str]:
+        return [e for e in self.windows() if (st := self.hass.states.get(e)) is None or st.state in _INVALID]
+
+    def _window_state(self, vacation: bool, *, unavailable_open: bool = True) -> str:
         """Schlechtester Zustand aller Fensterkontakte: open, tilted oder closed.
 
         'Offenes Fenster wie gekippt behandeln' macht aus open ein tilted. Im Urlaubsmodus zaehlt gekippt als zu.
+        Ein Kontakt ohne Auskunft zaehlt als offen (unavailable_open), damit niemand ausgesperrt wird. Fuer
+        Reaktionen auf das Oeffnen (Hochfahren, Meldung) wird er ignoriert (unavailable_open=False).
         """
         open_as_tilt = self.options[k.CONF_OPEN_AS_TILT]
         worst = "closed"
         for entity_id in self.windows():
             st = self.hass.states.get(entity_id)
             if st is None or st.state in _INVALID:
-                _LOGGER.debug("Fensterkontakt %s nicht verfuegbar, werte als geschlossen", entity_id)
+                if unavailable_open:
+                    worst = "open"
                 continue
             value = st.state.lower()
             if value in _CLOSED:
@@ -812,8 +870,10 @@ class ShutterController:
             _LOGGER.debug("Lauf aktiv, %s/%s ignoriert", phase, reason)
             return
         async with self._lock:
+            title = "Öffnen" if phase == k.PHASE_MORNING else "Schließen"
             if self.storm_active:
                 _LOGGER.info("Sturmschutz aktiv, Lauf %s/%s uebersprungen", phase, reason)
+                self._log(f"{title} ({reason_text(reason)}) übersprungen: Sturmschutz aktiv.")
                 return
             o = self.options
             vacation = self.vacation_mode()
@@ -831,6 +891,7 @@ class ShutterController:
                     await asyncio.sleep(delay)
                     if self.storm_active or self.paused or not self.enabled:
                         _LOGGER.info("Lauf %s/%s nach Verzoegerung abgebrochen (Sturm, Pause oder Automatik aus)", phase, reason)
+                        self._log(f"{title} ({reason_text(reason)}) abgebrochen: Sturmschutz, Pause oder Automatik aus.")
                         return
                 self._set_status(k.STATUS_RUNNING)
                 now = dt_util.utcnow()
@@ -840,6 +901,7 @@ class ShutterController:
                 self._clear_pending()
                 self.night_active = phase == k.PHASE_EVENING
                 window = self._window_state(vacation) if phase == k.PHASE_EVENING else "closed"
+                moves: list[tuple[str, int]] = []
                 for cover_id in self.covers():
                     if phase == k.PHASE_EVENING and window == "open" and self.lockout:
                         info = self._cover_info(cover_id)
@@ -856,12 +918,23 @@ class ShutterController:
                     if plan.target is None:
                         result["skipped"][cover_id] = plan.reason
                         continue
-                    if await self._async_move(cover_id, plan.target, plan.supports, opening=phase == k.PHASE_MORNING):
+                    if await self._async_move(cover_id, plan.target, plan.supports, opening=phase == k.PHASE_MORNING, moves=moves):
                         result["ventilation" if plan.ventilation else "moved"].append(cover_id)
                     else:
                         result["failed"].append(cover_id)
+                parts = []
+                if moves:
+                    parts.append(self._moves_text(moves))
+                if result["lockout_waiting"]:
+                    names = ", ".join(self._name(c) for c in result["lockout_waiting"])
+                    parts.append(f"wartet auf geschlossenes Fenster: {names}")
+                if result["failed"]:
+                    parts.append("fehlgeschlagen: " + ", ".join(self._name(c) for c in result["failed"]))
+                day = " an freiem Tag" if result["free_day"] else ""
+                self._log(f"{title} ({reason_text(reason)}{day}): " + ("; ".join(parts) if parts else "nichts zu tun") + ".")
             finally:
                 self._set_status(k.STATUS_IDLE)
+            result["test_mode"] = self.test_mode
             self.last_result = result
             self._save()
             self._reschedule()
@@ -870,18 +943,26 @@ class ShutterController:
                 {"entry_id": self.entry.entry_id, "name": self.entry.title, "reason": reason, **result},
             )
 
-    async def _async_move(self, cover_id: str, target: int, supports: bool, *, opening: bool = False) -> bool:
+    async def _async_move(
+        self, cover_id: str, target: int, supports: bool, *, opening: bool = False,
+        moves: list[tuple[str, int]] | None = None,
+    ) -> bool:
+        """Rollladen fahren. Im Testmodus wird nur vermerkt, was passiert waere."""
         if not supports:
+            target = 100 if opening else 0
             service, data = ("open_cover" if opening else "close_cover"), {ATTR_ENTITY_ID: cover_id}
         elif target <= 0:
             service, data = "close_cover", {ATTR_ENTITY_ID: cover_id}
         else:
             service, data = "set_cover_position", {ATTR_ENTITY_ID: cover_id, ATTR_POSITION: target}
-        try:
-            await self.hass.services.async_call("cover", service, data, blocking=False)
-        except (HomeAssistantError, vol.Invalid) as err:
-            _LOGGER.warning("Rollladen %s konnte nicht gefahren werden: %s", cover_id, err)
-            return False
+        if not self.test_mode:
+            try:
+                await self.hass.services.async_call("cover", service, data, blocking=False)
+            except (HomeAssistantError, vol.Invalid) as err:
+                _LOGGER.warning("Rollladen %s konnte nicht gefahren werden: %s", cover_id, err)
+                return False
+        if moves is not None:
+            moves.append((cover_id, target))
         return True
 
     # --------------------------------------------------- Aussperrsicherung
@@ -914,18 +995,21 @@ class ShutterController:
         vacation = self.vacation_mode()
         window = self._window_state(vacation)
         if window == "open":
-            return  # wieder geoeffnet: weiter warten
+            return  # wieder geoeffnet oder Kontakt ohne Auskunft: weiter warten
         gate = self.enabled and not self.paused
         if self._pending and (gate or self._pending_force):
             now = dt_util.utcnow()
+            moves: list[tuple[str, int]] = []
             for cover_id in sorted(self._pending):
                 plan = self._plan_evening(cover_id, window)
                 if plan.ventilation:  # Fenster jetzt gekippt: Lueftung merken
                     self._restore[cover_id] = (None, now, plan.target if plan.target is not None else self._positions()[1])
                 if plan.target is not None:
-                    await self._async_move(cover_id, plan.target, plan.supports)
+                    await self._async_move(cover_id, plan.target, plan.supports, moves=moves)
             self._pending.clear()
             self._pending_force = False
+            if moves:
+                self._log(f"Aussperrsicherung, Fenster zu: {self._moves_text(moves)}.")
         if window == "closed" and gate and self.options[k.CONF_WINDOW_FOLLOW]:
             await self._async_restore()
         self._save()
@@ -935,29 +1019,65 @@ class ShutterController:
     @callback
     def _handle_window(self, event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
-        if old is None or new is None or old.state in _INVALID or new.state in _INVALID:
+        if new is None:
             return
-        self._spawn(self._async_window_changed(), "window")
+        self._check_contacts_soon()
+        if old is None:
+            return
+        old_bad, new_bad = old.state in _INVALID, new.state in _INVALID
+        if new_bad:
+            if not old_bad:
+                self._log(f"Fensterkontakt {self._name(event.data['entity_id'])} gibt keine Auskunft. "
+                          "Er gilt beim Schließen als offen.", raw=True)
+            self._notify()
+            return  # ein Ausfall bewegt nichts
+        self._spawn(self._async_window_changed(), "window")  # normaler Wechsel oder Rueckkehr aus dem Ausfall
+
+    @callback
+    def _check_contacts_soon(self) -> None:
+        if self._contact_unsub is None:
+            self._contact_unsub = async_call_later(self.hass, CONTACT_GRACE_SECONDS, self._check_contacts)
+
+    @callback
+    def _check_contacts(self, _now: datetime | None = None) -> None:
+        """Reparaturhinweis fuer Fensterkontakte, die laenger keine Auskunft geben."""
+        self._contact_unsub = None
+        bad = [e for e in self.windows() if (st := self.hass.states.get(e)) is not None and st.state in _INVALID]
+        if bad:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                contact_issue_id(self.entry.entry_id),
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="contact_unavailable",
+                translation_placeholders={"name": self.entry.title, "entities": ", ".join(self._name(e) for e in bad)},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, contact_issue_id(self.entry.entry_id))
+        self._notify()
 
     async def _async_window_changed(self) -> None:
-        window = self._window_state(self.vacation_mode())
+        vacation = self.vacation_mode()
+        safe = self._window_state(vacation)  # Kontakt ohne Auskunft = offen
+        real = self._window_state(vacation, unavailable_open=False)
         gate = self.enabled and not self.paused
-        if window == "closed":
+        if real == "closed":
             self._cancel_notice()
-        if window == "open":
+        if safe == "open":
             if self._lockout_unsub is not None:  # wieder geoeffnet: Wartezeit abbrechen
                 self._lockout_unsub()
                 self._lockout_unsub = None
         else:
             pending = bool(self._pending) and (gate or self._pending_force)
-            restore = window == "closed" and gate and self.options[k.CONF_WINDOW_FOLLOW] and bool(self._restore)
+            restore = safe == "closed" and gate and self.options[k.CONF_WINDOW_FOLLOW] and bool(self._restore)
             if pending or restore:
                 if self.lockout:
                     self._start_lockout_timer()
                 else:
                     await self._async_release()
-        if gate and window != "closed":
-            await self._async_window_opened(window)
+        if gate and real != "closed":
+            await self._async_window_opened(real)
         self._notify()
 
     async def _async_window_opened(self, window: str) -> None:
@@ -967,6 +1087,7 @@ class ShutterController:
             fully = window == "open" and not self.night_active
             target = open_ if fully else vent
             now = dt_util.utcnow()
+            moves: list[tuple[str, int]] = []
             for cover_id in self.covers():
                 if cover_id in self._pending:
                     continue  # wartet auf das Schliessen, steht noch oben
@@ -977,7 +1098,9 @@ class ShutterController:
                     continue
                 orig = self._restore[cover_id][0] if cover_id in self._restore else info.current
                 self._restore[cover_id] = (orig, now, target)
-                await self._async_move(cover_id, target, True)
+                await self._async_move(cover_id, target, True, moves=moves)
+            if moves:
+                self._log(f"Fenster offen: {self._moves_text(moves)}.")
             self._save()
         await self._async_gnat_mode()
         self._schedule_notice()
@@ -989,6 +1112,7 @@ class ShutterController:
         close, _, _ = self._positions()
         minutes = int(self.options[k.CONF_RESTORE_MINUTES])
         now = dt_util.utcnow()
+        moves: list[tuple[str, int]] = []
         for cover_id, (orig, ts, target) in list(self._restore.items()):
             del self._restore[cover_id]
             info = self._cover_info(cover_id)
@@ -1001,7 +1125,9 @@ class ShutterController:
                 continue  # von Hand verstellt: in Ruhe lassen
             if info.current is not None and abs(info.current - desired) <= TOL:
                 continue
-            await self._async_move(cover_id, desired, True)
+            await self._async_move(cover_id, desired, True, moves=moves)
+        if moves:
+            self._log(f"Fenster zu, zurück: {self._moves_text(moves)}.")
 
     # --------------------------------------------------------- Mueckenmodus
     def _area_of(self, entity_id: str) -> str | None:
@@ -1036,14 +1162,20 @@ class ShutterController:
             if st is not None and st.state not in _INVALID and st.state.lower() not in _CLOSED:
                 if area := self._area_of(entity_id):
                     areas.add(area)
+        switched: list[str] = []
         for area_id in areas:
             for light in sorted(self._lights_in_area(area_id) - excluded):
                 st = self.hass.states.get(light)
                 if st is not None and st.state == STATE_ON:
-                    try:
-                        await self.hass.services.async_call("light", "turn_off", {ATTR_ENTITY_ID: light}, blocking=False)
-                    except (HomeAssistantError, vol.Invalid) as err:
-                        _LOGGER.warning("Licht %s konnte nicht ausgeschaltet werden: %s", light, err)
+                    if not self.test_mode:
+                        try:
+                            await self.hass.services.async_call("light", "turn_off", {ATTR_ENTITY_ID: light}, blocking=False)
+                        except (HomeAssistantError, vol.Invalid) as err:
+                            _LOGGER.warning("Licht %s konnte nicht ausgeschaltet werden: %s", light, err)
+                            continue
+                    switched.append(light)
+        if switched:
+            self._log("Mückenmodus, Licht aus: " + ", ".join(self._name(e) for e in switched) + ".")
 
     # ------------------------------------------------------- Benachrichtigung
     def _notice_enabled(self) -> bool:
@@ -1066,7 +1198,7 @@ class ShutterController:
         @callback
         def _fire(_now: datetime) -> None:
             self._notice_unsub = None
-            if self._window_state(False) != "closed":
+            if self._window_state(False, unavailable_open=False) != "closed":
                 self._spawn(self._async_send_notice(), "notice")
 
         self._notice_unsub = async_call_later(self.hass, timedelta(minutes=minutes), _fire)
@@ -1080,6 +1212,9 @@ class ShutterController:
             self._spawn(self._async_notify_targets("clear_notification", {"tag": self._tag}), "notice_clear")
 
     async def _async_send_notice(self) -> None:
+        if self.test_mode:
+            self._log("Fenster-offen-Meldung nicht gesendet.")
+            return
         self._notice_sent = True
         await self._async_notify_targets(
             f"Ein Fenster ist seit {int(self.options[k.CONF_NOTIFY_MINUTES])} Minuten offen.",
@@ -1110,10 +1245,12 @@ class ShutterController:
             return
         close, _, _ = self._positions()
         self._clear_pending()
+        moves: list[tuple[str, int]] = []
         for cover_id in self.covers():
             info = self._cover_info(cover_id)
             if info is not None:
-                await self._async_move(cover_id, close, info.supports)
+                await self._async_move(cover_id, close, info.supports, moves=moves)
+        self._log(f"Per Benachrichtigung geschlossen: {self._moves_text(moves) or 'nichts zu tun'}.")
         self._save()
         self._notify()
 
@@ -1143,6 +1280,7 @@ class ShutterController:
         target = open_ if raise_up else close
         self._clear_pending()
         moved: list[str] = []
+        moves: list[tuple[str, int]] = []
         for cover_id in self.covers():
             info = self._cover_info(cover_id)
             if info is None:
@@ -1150,8 +1288,9 @@ class ShutterController:
             self._restore.pop(cover_id, None)
             if info.current is not None and abs(info.current - target) <= TOL:
                 continue
-            if await self._async_move(cover_id, target, info.supports, opening=raise_up):
+            if await self._async_move(cover_id, target, info.supports, opening=raise_up, moves=moves):
                 moved.append(cover_id)
+        self._log(f"Sturmschutz ({'hochfahren' if raise_up else 'herunterfahren'}): {self._moves_text(moves) or 'alle bereits in Position'}.")
         self._save()
         self._notify()
         self.hass.bus.async_fire(

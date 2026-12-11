@@ -34,6 +34,8 @@ def _status_attrs(c: ShutterController) -> dict[str, Any]:
         "paused": c.paused,
         "storm_active": c.storm_active,
         "lockout_waiting": c.lockout_waiting,
+        "unavailable_contacts": c.unavailable_contacts(),
+        "test_mode": c.test_mode,
         "covers": c.covers(),
         "window_sensors": c.windows(),
     }

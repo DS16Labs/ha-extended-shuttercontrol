@@ -404,6 +404,9 @@
       },
       "lockout": {
         "name": "Lockout protection"
+      },
+      "test_mode": {
+        "name": "Test mode"
       }
     },
     "button": {
@@ -492,6 +495,10 @@
     "missing_entities": {
       "title": "Extended ShutterControl: entities missing",
       "description": "In '{name}' these entities no longer exist: {entities}. They are skipped. Open the integration options, section 'Shutters and windows', and select them again."
+    },
+    "contact_unavailable": {
+      "title": "Extended ShutterControl: window contact not responding",
+      "description": "In '{name}' these window contacts have not responded for at least 2 minutes: {entities}. Until they respond again they count as open when closing. With lockout protection the shutters therefore stay up, without it they only move to the vent position. Check battery and radio connection of the contacts. This notice disappears by itself."
     }
   }
 }

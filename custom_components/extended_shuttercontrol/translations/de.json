@@ -404,6 +404,9 @@
       },
       "lockout": {
         "name": "Aussperrsicherung"
+      },
+      "test_mode": {
+        "name": "Testmodus"
       }
     },
     "button": {
@@ -492,6 +495,10 @@
     "missing_entities": {
       "title": "Extended ShutterControl: Entitäten fehlen",
       "description": "In '{name}' sind diese Entitäten nicht mehr vorhanden: {entities}. Sie werden übersprungen. Öffne die Optionen der Integration, Abschnitt 'Rollläden und Fenster', und wähle sie neu aus."
+    },
+    "contact_unavailable": {
+      "title": "Extended ShutterControl: Fensterkontakt ohne Auskunft",
+      "description": "In '{name}' geben diese Fensterkontakte seit mindestens 2 Minuten keine Auskunft: {entities}. Bis sie wieder erreichbar sind, gelten sie beim Schließen als offen. Mit Aussperrsicherung bleiben die Rollläden deshalb oben, ohne sie fahren sie nur auf die Lüftungsposition. Prüfe Batterie und Funkverbindung der Kontakte. Der Hinweis verschwindet von selbst."
     }
   }
 }

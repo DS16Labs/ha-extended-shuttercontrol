@@ -12,6 +12,12 @@
         "state": {
           "off": "mdi:shield-off-outline"
         }
+      },
+      "test_mode": {
+        "default": "mdi:test-tube",
+        "state": {
+          "off": "mdi:test-tube-off"
+        }
       }
     },
     "button": {

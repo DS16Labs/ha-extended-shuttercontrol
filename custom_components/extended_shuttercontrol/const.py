@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "extended_shuttercontrol"
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 PUBLISHER = "DS16Labs"
 EVENT_FINISHED = f"{DOMAIN}_finished"
 EVENT_STORM = f"{DOMAIN}_storm"
