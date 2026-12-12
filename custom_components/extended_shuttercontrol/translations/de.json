@@ -183,10 +183,10 @@
       "workday_needed_for_morning": "'Morgens öffnen' nutzt Zeiten für freie Tage. Arbeitstag-Sensor wählen oder dort die Frei-Felder leeren.",
       "not_workday_sensor": "Das ist kein Sensor der Workday-Integration. Bitte den Arbeitstag-Sensor von Workday wählen.",
       "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
-      "next_step_failed": "Der nächste Schritt '{step}' konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
+      "next_step_failed": "Der nächste Schritt „{step}“ konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
     },
     "abort": {
-      "form_build_failed": "Das Formular '{step}' konnte nicht geöffnet werden: {error}. Bitte den Protokollauszug an den Entwickler senden."
+      "form_build_failed": "Das Formular „{step}“ konnte nicht geöffnet werden: {error}. Bitte den Protokollauszug an den Entwickler senden."
     }
   },
   "options": {
@@ -374,10 +374,10 @@
       "workday_needed_for_morning": "'Morgens öffnen' nutzt Zeiten für freie Tage. Arbeitstag-Sensor wählen oder dort die Frei-Felder leeren.",
       "not_workday_sensor": "Das ist kein Sensor der Workday-Integration. Bitte den Arbeitstag-Sensor von Workday wählen.",
       "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
-      "next_step_failed": "Der nächste Schritt '{step}' konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
+      "next_step_failed": "Der nächste Schritt „{step}“ konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
     },
     "abort": {
-      "form_build_failed": "Das Formular '{step}' konnte nicht geöffnet werden: {error}. Bitte den Protokollauszug an den Entwickler senden."
+      "form_build_failed": "Das Formular „{step}“ konnte nicht geöffnet werden: {error}. Bitte den Protokollauszug an den Entwickler senden."
     }
   },
   "selector": {
@@ -494,11 +494,11 @@
   "issues": {
     "missing_entities": {
       "title": "Extended ShutterControl: Entitäten fehlen",
-      "description": "In '{name}' sind diese Entitäten nicht mehr vorhanden: {entities}. Sie werden übersprungen. Öffne die Optionen der Integration, Abschnitt 'Rollläden und Fenster', und wähle sie neu aus."
+      "description": "In „{name}“ sind diese Entitäten nicht mehr vorhanden: {entities}. Sie werden übersprungen. Öffne die Optionen der Integration, Abschnitt 'Rollläden und Fenster', und wähle sie neu aus."
     },
     "contact_unavailable": {
       "title": "Extended ShutterControl: Fensterkontakt ohne Auskunft",
-      "description": "In '{name}' geben diese Fensterkontakte seit mindestens 2 Minuten keine Auskunft: {entities}. Bis sie wieder erreichbar sind, gelten sie beim Schließen als offen. Mit Aussperrsicherung bleiben die Rollläden deshalb oben, ohne sie fahren sie nur auf die Lüftungsposition. Prüfe Batterie und Funkverbindung der Kontakte. Der Hinweis verschwindet von selbst."
+      "description": "In „{name}“ geben diese Fensterkontakte seit mindestens 2 Minuten keine Auskunft: {entities}. Bis sie wieder erreichbar sind, gelten sie beim Schließen als offen. Mit Aussperrsicherung bleiben die Rollläden deshalb oben, ohne sie fahren sie nur auf die Lüftungsposition. Prüfe Batterie und Funkverbindung der Kontakte. Der Hinweis verschwindet von selbst."
     }
   }
 }
