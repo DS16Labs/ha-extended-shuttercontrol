@@ -3,7 +3,7 @@
 # Extended ShutterControl
 
 Zentrale Rollladensteuerung für Abend und Morgen als Home Assistant Integration.
-Herausgeber: **DS16Labs**. Version **1.4.0**. Benötigt Home Assistant 2025.3 oder neuer
+Herausgeber: **DS16Labs**. Version **1.5.0**. Benötigt Home Assistant 2025.3 oder neuer
 (das Integrations-Icon erscheint ab 2026.3).
 
 ## Installation
@@ -123,6 +123,10 @@ ihn für die eingestellte Dauer in Ruhe („Handbetrieb respektieren“ unter �
 - Pause mit Dauer: Aktion `extended_shuttercontrol.pause` mit Eintrag und Dauer, vorzeitig beenden mit
   `extended_shuttercontrol.resume`. Auf die Zentrale Steuerung angewendet, pausiert sie alle Gruppen. Der Sensor
   „Pausiert bis“ zeigt das Ende.
+- Sturmschutz: Windsensor oder Wetter-Entität mit Schwelle. Bei Überschreitung fahren die Rollläden hoch
+  oder, im Panzer-Modus, herunter. Der Sturmschutz hat Vorrang vor allem anderen.
+
+Beispiel für eine Pause von 3 Stunden (die Eintrags-ID wählst du im Aktionseditor aus):
 
 ```yaml
 action: extended_shuttercontrol.pause
@@ -130,8 +134,6 @@ data:
   config_entry_id: 01JXXXXXXXXXXXXXXXXXXXXXXX
   duration: "03:00:00"
 ```
-- Sturmschutz: Windsensor oder Wetter-Entität mit Schwelle. Bei Überschreitung fahren die Rollläden hoch
-  oder, im Panzer-Modus, herunter. Der Sturmschutz hat Vorrang vor allem anderen.
 
 Prioritäten: Sturmschutz, Pause, Aussperrsicherung, Nacht, Komfortfunktionen.
 
