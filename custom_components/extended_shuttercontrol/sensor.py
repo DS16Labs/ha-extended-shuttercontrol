@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import ShutterConfigEntry
@@ -125,7 +126,18 @@ async def async_setup_entry(
         return
     entities: list[SensorEntity] = [ShutterSensor(controller, description) for description in SENSORS]
     entities.extend(MovesSensor(controller, cover_id) for cover_id in controller.covers())
+    _remove_stale_move_sensors(hass, entry, controller.covers())
     async_add_entities(entities)
+
+
+def _remove_stale_move_sensors(hass: HomeAssistant, entry: ShutterConfigEntry, covers: list[str]) -> None:
+    """Fahrten-Sensoren von Rolllaeden entfernen, die nicht mehr zur Gruppe gehoeren."""
+    registry = er.async_get(hass)
+    prefix = f"{entry.entry_id}_moves_"
+    keep = {f"{prefix}{cover}" for cover in covers}
+    for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if reg_entry.domain == "sensor" and reg_entry.unique_id.startswith(prefix) and reg_entry.unique_id not in keep:
+            registry.async_remove(reg_entry.entity_id)
 
 
 class ShutterSensor(ShutterEntity, SensorEntity):

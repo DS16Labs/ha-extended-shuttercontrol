@@ -42,7 +42,7 @@ _STEP_TITLES = {
     "group": "Rollläden und Fenster",
     "covers": "Rollläden und Fenster",
     "evening": "Abend: Schließen",
-    "morning": "Morgens öffnen",
+    "morning": "Morgens: Öffnen",
     "behavior": "Positionen und Fenster",
     "extras": "Anwesenheit, Pause und Sturm",
     "positions": "Positionen je Rollladen",
@@ -484,7 +484,24 @@ class _SettingsMixin:
         if source and source not in {e.entry_id for e in self._group_entries()}:
             errors[CONF_COPY_FROM] = "copy_source_missing"
         self._check_entities(values, (k.CONF_COVERS, k.CONF_WINDOW_SENSORS), errors, missing)
-        return self._finish(errors, missing)
+        errors_out, placeholders = self._finish(errors, missing)
+        # Ein Rollladen in zwei Gruppen wuerde von beiden gesteuert; die Gruppen sehen die Fahrten der
+        # jeweils anderen als Handbetrieb. Deshalb gehoert jeder Rollladen zu genau einer Gruppe.
+        wanted = set(values.get(k.CONF_COVERS) or [])
+        clashes = [
+            (cover, entry.title)
+            for entry in self._group_entries(exclude=self._own_entry_id())
+            for cover in entry.options.get(k.CONF_COVERS) or []
+            if cover in wanted
+        ]
+        if clashes and k.CONF_COVERS not in errors_out:
+            errors_out[k.CONF_COVERS] = "cover_in_other_group"
+            placeholders["groups"] = ", ".join(f"{cover} ({title})" for cover, title in sorted(clashes))
+        return errors_out, placeholders
+
+    def _own_entry_id(self) -> str | None:
+        """Eintrag, der gerade bearbeitet wird (nur im Optionsfluss)."""
+        return None
 
     def _check_workday_sensor(self, values: dict[str, Any], errors: Errors) -> None:
         sensor = values.get(k.CONF_WORKDAY_SENSOR)
@@ -717,6 +734,9 @@ class ExtendedShutterControlOptionsFlow(_SettingsMixin, OptionsFlow):
 
     async def async_step_covers(self, user_input: dict[str, Any] | None = None):
         return await self._section("covers", user_input, _covers_schema, self._val_covers)
+
+    def _own_entry_id(self) -> str | None:
+        return self.config_entry.entry_id
 
     def _store(self, step_id: str, values: dict[str, Any]) -> None:
         if step_id == "positions":

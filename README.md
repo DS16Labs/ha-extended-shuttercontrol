@@ -3,7 +3,7 @@
 # Extended ShutterControl
 
 Zentrale Rollladensteuerung für Abend und Morgen als Home Assistant Integration.
-Herausgeber: **DS16Labs**. Version **1.5.0**. Benötigt Home Assistant 2025.3 oder neuer
+Herausgeber: **DS16Labs**. Version **1.5.1**. Benötigt Home Assistant 2025.3 oder neuer
 (das Integrations-Icon erscheint ab 2026.3).
 
 ## Installation
@@ -12,6 +12,9 @@ Herausgeber: **DS16Labs**. Version **1.5.0**. Benötigt Home Assistant 2025.3 od
 1. Einstellungen, Marketplace, oben rechts "Add from link".
 2. `https://github.com/DS16Labs/ha-extended-shuttercontrol` eintragen, Typ Integration.
 3. "Install" wählen. Die Einrichtung startet direkt.
+
+Nach einem **Update** zeigt Home Assistant unter Einstellungen, Reparaturen „Neustart erforderlich“. Erst nach dem
+Neustart arbeitet die neue Version mit ihren Texten. Siehe auch [Alte oder englische Texte nach einem Update](#alte-oder-englische-texte-nach-einem-update).
 
 ### Manuell
 1. Den Ordner `custom_components/extended_shuttercontrol` nach `/config/custom_components/` kopieren.
@@ -29,11 +32,12 @@ Beim Hinzufügen wählst du zwischen zwei Eintragsarten:
 | Zentrale Steuerung | Einmalig: Automatik, Urlaubsmodus und Pause für alle Gruppen, Buttons „Alle schließen“ und „Alle öffnen“ |
 
 **Rollladengruppe.** Im ersten Schritt wählst du Name, Rollläden und Fensterkontakte (einzelne Sensoren oder
-eine Kontakt-Gruppe). Alle drei Angaben sind Pflicht. Mit „Einstellungen übernehmen von“ kopierst du alle
+eine Kontakt-Gruppe). Alle drei Angaben sind Pflicht. Jeder Rollladen gehört zu genau einer Gruppe, sonst würden
+zwei Gruppen denselben Rollladen gegeneinander steuern. Mit „Einstellungen übernehmen von“ kopierst du alle
 Regeln einer bestehenden Gruppe, außer Name, Rollläden, Fensterkontakten und Positionen je Rollladen. Auf den
 folgenden Seiten passt du sie bei Bedarf an.
 
-Die Seiten „Abend: Schließen“, „Morgens öffnen“ und „Positionen und Fenster“ sind in Abschnitte gegliedert,
+Die Seiten „Abend: Schließen“, „Morgens: Öffnen“ und „Positionen und Fenster“ sind in Abschnitte gegliedert,
 z. B. „Auslöser: Uhrzeit“, „Auslöser: Zeitplan und Helfer“, „Auslöser: Sonne“, „Auslöser: Helligkeit“ und
 „Zeitgrenzen“.
 
@@ -54,7 +58,7 @@ Nachtmodus-Helfer, Sonnenuntergang mit Versatz, Sonnenhöhe, Helligkeit. Dazu "F
 Sonne, Sonnenhöhe und Helligkeit lösen höchstens einmal pro 12 Stunden aus. Zeitpunkte, Zeitplan und Helfer
 lösen immer aus.
 
-### Morgens öffnen (optional)
+### Morgens: Öffnen (optional)
 Fester Zeitpunkt, Zeit-Helfer, Ende eines Zeitplans, Ausschalten des Nachtmodus-Helfers, Sonnenaufgang mit
 Versatz und "Frühestens". Option "Nur öffnen, wenn geschlossen" lässt von Hand geöffnete Rollläden in Ruhe.
 
@@ -213,13 +217,49 @@ mode: single
 
 ## Diagnose und Fehlermeldungen
 
+### Alte oder englische Texte nach einem Update
+Zeigt ein Formular nach einem Update Buttons ohne Text, kleine englische Feldnamen wie `covers` oder
+Abschnittstitel wie `time_triggers`, stammen die Texte noch aus der vorherigen Version. Home Assistant lädt die
+Übersetzungen einer Integration nur beim Start, die Oberfläche hält sie zusätzlich im Browser.
+1. Home Assistant neu starten (Einstellungen, Reparaturen, „Neustart erforderlich“, oder den Container neu starten).
+2. Danach die Seite im Browser neu laden (Strg+F5). In der Companion App den Frontend-Cache in den
+   Einstellungen der App unter Fehlerbehebung zurücksetzen oder die App einmal schließen.
+
+### Weitere Hinweise
+
 - Fehlen konfigurierte Rollläden oder Fensterkontakte, erscheint unter Einstellungen, Reparaturen ein Hinweis.
 - Über die drei Punkte der Integration, "Diagnose herunterladen", erhältst du Einstellungen und Zustand als
   Datei. Sie enthält keine Zugangsdaten.
 - Fehler bitte als [Issue](https://github.com/DS16Labs/ha-extended-shuttercontrol/issues) melden, mit
   Diagnose-Datei und Protokollauszug (Filter `extended_shuttercontrol`).
 
+## Entfernen
+
+1. Einstellungen, Geräte & Dienste, Extended ShutterControl: bei jedem Eintrag über die drei Punkte „Löschen“.
+   Gespeicherter Zustand und Reparaturhinweise des Eintrags werden dabei entfernt.
+2. Bei Installation über den Marketplace dort „Entfernen“ wählen, bei manueller Installation den Ordner
+   `custom_components/extended_shuttercontrol` löschen.
+3. Home Assistant neu starten.
+
+Die Rollläden bleiben in ihrer letzten Position stehen.
+
+## Bekannte Einschränkungen
+
+- Handbetrieb wird während einer laufenden eigenen Fahrt (bis zum Ziel, höchstens 3 Minuten) nicht erkannt.
+- Die Windschwelle wird ohne Umrechnung mit dem Wert der Quelle verglichen.
+- Gesammelte Fehlermeldungen in Formularen erscheinen in der Systemsprache von Home Assistant.
+
 ## Änderungen
+
+**1.5.1**
+- Seite „Morgens öffnen“ heißt jetzt „Morgens: Öffnen“ (englisch „Morning: Opening“).
+- Alle Texte überarbeitet: Feldnamen innerhalb der Abschnitte kürzer, Verweise einheitlich in „…“, jeder Seite und
+  jedem Feld eine Beschreibung. Das Auswahlmenü beim Hinzufügen erklärt beide Eintragsarten.
+- Neu: Ein Rollladen kann nur noch in einer Gruppe stehen. Bestehende Doppelungen werden beim nächsten Bearbeiten
+  gemeldet. Bis dahin gilt eine Fahrt der einen Gruppe für die andere nicht als Handbetrieb.
+- Fahrten-Sensoren von Rollläden, die aus einer Gruppe entfernt wurden, werden automatisch gelöscht.
+- Diagnose: Gerätenamen der Companion App sind geschwärzt.
+- README: Abschnitte zu alten Texten nach einem Update, Entfernen und bekannten Einschränkungen.
 
 **1.5.0**
 - Neu: Formulare in Abschnitte gegliedert. Die Auslöser für Abend und Morgen sind nach Art getrennt

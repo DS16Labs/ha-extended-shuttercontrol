@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Extended ShutterControl",
-        "description": "Was möchtest du einrichten? Eine Rollladengruppe steuert Rollläden mit ihren Fensterkontakten. Die Zentrale Steuerung schaltet Automatik, Urlaub und Pause für alle Gruppen gemeinsam und gibt es nur einmal.",
+        "description": "Was möchtest du einrichten?\n\n**Rollladengruppe:** Rollläden mit ihren Fensterkontakten und allen Regeln, ein Eintrag pro Fenster oder Raum.\n\n**Zentrale Steuerung:** Automatik, Urlaubsmodus und Pause für alle Gruppen gemeinsam. Gibt es nur einmal.",
         "menu_options": {
           "group": "Rollladengruppe",
           "central": "Zentrale Steuerung"
@@ -11,52 +11,53 @@
       },
       "group": {
         "title": "Rollläden und Fenster",
-        "description": "Name, mindestens ein Rollladen und mindestens ein Fensterkontakt (oder eine Kontakt-Gruppe) sind Pflicht.",
+        "description": "Name, mindestens ein Rollladen und mindestens ein Fensterkontakt sind Pflicht.",
         "data": {
           "name": "Name",
           "covers": "Rollläden",
-          "window_sensors": "Fensterkontakte oder Fensterkontakt-Gruppe",
+          "window_sensors": "Fensterkontakte",
           "copy_from": "Einstellungen übernehmen von"
         },
         "data_description": {
-          "covers": "Alle Rollläden, für die diese Einstellungen gelten. Für unterschiedliche Fenster legst du weitere Einträge an.",
-          "window_sensors": "Pflicht. Binäre Sensoren (an = offen), Drei-Zustands-Sensoren (offen, gekippt, geschlossen) oder eine Gruppe.",
-          "copy_from": "Optional. Übernimmt alle Einstellungen der gewählten Gruppe außer Name, Rollläden, Fensterkontakten und Positionen je Rollladen. Du kannst sie auf den nächsten Seiten anpassen."
+          "name": "Name der Gruppe. Er erscheint als Gerätename und vor den Entitätsnamen.",
+          "covers": "Alle Rollläden dieser Gruppe. Jeder Rollladen gehört zu genau einer Gruppe.",
+          "window_sensors": "Binäre Sensoren (an = offen), Sensoren mit drei Zuständen (offen, gekippt, geschlossen) oder eine Gruppe. Jeder Kontakt wirkt auf alle Rollläden der Gruppe.",
+          "copy_from": "Optional. Übernimmt alle Einstellungen der gewählten Gruppe außer Name, Rollläden, Fensterkontakten und Positionen je Rollladen. Auf den nächsten Seiten passt du sie an."
         }
       },
       "evening": {
         "title": "Abend: Schließen",
-        "description": "Wann sollen die Rollläden abends schließen? Mit Arbeitstag-Sensor kannst du für Abende vor Wochenend- und Feiertagen eigene Zeiten festlegen. Mehrere Auslöser sind kombinierbar. Sonne und Helligkeit laufen höchstens einmal pro Abend.",
+        "description": "Wann sollen die Rollläden abends schließen? Mehrere Auslöser sind kombinierbar, der erste gewinnt.",
         "data": {
           "go_back": "Zurück zum vorherigen Schritt"
         },
         "data_description": {
-          "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
+          "go_back": "Aktivieren und „Absenden“ wählen. Die Eingaben dieser Seite bleiben erhalten."
         },
         "sections": {
           "day_type": {
             "name": "Tagesart",
-            "description": "Optional. Unterscheidet Arbeitstage von Wochenend- und Feiertagen.",
+            "description": "Optional: eigene Zeiten für Abende vor Wochenend- und Feiertagen.",
             "data": {
               "workday_sensor": "Arbeitstag-Sensor (Workday)"
             },
             "data_description": {
-              "workday_sensor": "Optional. Sensor der Workday-Integration: an = Arbeitstag, aus = Wochenende oder Feiertag. Damit gelten an freien Tagen eigene Zeiten. Abends zählt der Folgetag (Frei-Zeiten vor einem freien Tag, also z. B. freitags), morgens der Tag selbst. Gilt auch für 'Morgens öffnen'. Ohne Auskunft des Sensors gilt die Arbeitstag-Zeit."
+              "workday_sensor": "Optional. Sensor der Workday-Integration: an = Arbeitstag, aus = Wochenende oder Feiertag. Damit gelten an freien Tagen eigene Zeiten. Abends zählt der Folgetag, morgens der Tag selbst. Gilt auch für die Seite „Morgens: Öffnen“. Ohne Auskunft des Sensors gilt die Arbeitstag-Zeit."
             }
           },
           "time_triggers": {
             "name": "Auslöser: Uhrzeit",
             "description": "Feste Uhrzeiten oder Zeit-Helfer.",
             "data": {
-              "evening_time": "Zu fester Uhrzeit",
-              "evening_time_free": "Zu fester Uhrzeit vor freien Tagen",
-              "evening_time_helper": "Auslösezeitpunkt anhand Helfer",
+              "evening_time": "Feste Uhrzeit",
+              "evening_time_free": "Feste Uhrzeit vor freien Tagen",
+              "evening_time_helper": "Zeit-Helfer",
               "evening_time_helper_free": "Zeit-Helfer vor freien Tagen"
             },
             "data_description": {
-              "evening_time": "Schließt täglich zu dieser Uhrzeit. Leer lassen = nicht verwenden.",
+              "evening_time": "Schließt täglich zu dieser Uhrzeit. Leer = nicht verwenden.",
               "evening_time_free": "Nur mit Arbeitstag-Sensor. Ersetzt die feste Uhrzeit am Abend vor einem Wochenend- oder Feiertag. Leer = an diesen Abenden keine feste Uhrzeit.",
-              "evening_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Schließt, sobald die Uhrzeit des Helfers erreicht ist.",
+              "evening_time_helper": "Datum/Uhrzeit-Helfer (nur Uhrzeit). Schließt, sobald seine Uhrzeit erreicht ist.",
               "evening_time_helper_free": "Nur mit Arbeitstag-Sensor. Zeit-Helfer (nur Uhrzeit) für Abende vor einem Wochenend- oder Feiertag. Leer = an diesen Abenden kein Helfer."
             }
           },
@@ -69,12 +70,12 @@
             },
             "data_description": {
               "evening_schedule": "Schließt, sobald der Zeitplan einschaltet.",
-              "evening_helper": "Schließt, sobald die Entität auf 'an' wechselt. Wird auch für 'Öffnen beim Ausschalten des Nachtmodus-Helfers' verwendet."
+              "evening_helper": "Schließt, sobald die Entität einschaltet. Auch für „Öffnen beim Ausschalten des Nachtmodus-Helfers“ auf der Seite „Morgens: Öffnen“."
             }
           },
           "sun_triggers": {
             "name": "Auslöser: Sonne",
-            "description": "Sonnenuntergang oder Sonnenhöhe. Läuft höchstens einmal pro Abend.",
+            "description": "Sonnenuntergang oder Sonnenhöhe. Löst höchstens einmal pro Abend aus.",
             "data": {
               "trigger_sunset": "Bei Sonnenuntergang",
               "sunset_offset": "Versatz zum Sonnenuntergang (Minuten)",
@@ -83,23 +84,23 @@
             },
             "data_description": {
               "trigger_sunset": "Schließt zum Sonnenuntergang plus Versatz.",
-              "sunset_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenuntergang'.",
-              "trigger_elevation": "Löst abends aus, wenn die Sonne unter die Höhe sinkt.",
-              "elevation": "Beispiel: -6° = Ende der bürgerlichen Dämmerung. Wirkt nur mit 'Bei Sonnenhöhe'."
+              "sunset_offset": "Negativ = vorher, positiv = nachher. Nur mit „Bei Sonnenuntergang“.",
+              "trigger_elevation": "Schließt, wenn die Sonne abends unter die eingestellte Höhe sinkt.",
+              "elevation": "Beispiel: -6° = Ende der bürgerlichen Dämmerung. Nur mit „Bei Sonnenhöhe“."
             }
           },
           "lux_triggers": {
             "name": "Auslöser: Helligkeit",
-            "description": "Schließt bei Dunkelheit. Läuft höchstens einmal pro Abend.",
+            "description": "Schließt bei Dunkelheit. Löst höchstens einmal pro Abend aus.",
             "data": {
-              "trigger_lux": "Bei Dunkelheit (Helligkeit)",
+              "trigger_lux": "Bei Dunkelheit",
               "lux_entity": "Helligkeitssensor",
               "lux_threshold": "Schwelle (lx)"
             },
             "data_description": {
-              "trigger_lux": "Löst abends aus, wenn die Helligkeit unter die Schwelle fällt.",
-              "lux_entity": "Pflicht, wenn der Helligkeits-Auslöser aktiv ist. Nur zusammen mit diesem Auslöser wählen.",
-              "lux_threshold": "Wirkt nur mit 'Bei Dunkelheit (Helligkeit)'."
+              "trigger_lux": "Schließt, wenn die Helligkeit abends unter die Schwelle fällt.",
+              "lux_entity": "Pflicht mit „Bei Dunkelheit“, sonst leer lassen.",
+              "lux_threshold": "Nur mit „Bei Dunkelheit“."
             }
           },
           "limits": {
@@ -112,39 +113,39 @@
               "latest_free": "Spätestens um (vor freien Tagen)"
             },
             "data_description": {
-              "earliest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Frühere Auslöser werden auf diese Uhrzeit verschoben.",
-              "earliest_free": "Nur mit Arbeitstag-Sensor und Sonnen- oder Helligkeits-Auslöser. Gilt am Abend vor einem freien Tag statt 'Frühestens um'. Leer = dann keine Untergrenze.",
-              "latest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Schließt zu dieser Uhrzeit, falls diese Auslöser bis dahin nicht ausgelöst haben.",
-              "latest_free": "Nur mit Arbeitstag-Sensor und Sonnen- oder Helligkeits-Auslöser. Gilt am Abend vor einem freien Tag statt 'Spätestens um'. Leer = dann kein Fallback."
+              "earliest": "Gilt für Sonne und Helligkeit. Frühere Auslöser werden auf diese Uhrzeit verschoben.",
+              "earliest_free": "Nur mit Arbeitstag-Sensor. Ersetzt „Frühestens um“ am Abend vor einem freien Tag. Leer = dann keine Untergrenze.",
+              "latest": "Gilt für Sonne und Helligkeit. Schließt zu dieser Uhrzeit, falls sie bis dahin nicht ausgelöst haben.",
+              "latest_free": "Nur mit Arbeitstag-Sensor. Ersetzt „Spätestens um“ am Abend vor einem freien Tag. Leer = dann keine Obergrenze."
             }
           }
         }
       },
       "morning": {
-        "title": "Morgens öffnen",
-        "description": "Optionale Öffnung am Morgen. Ist im Abschnitt 'Abend: Schließen' ein Arbeitstag-Sensor gewählt, gelten an Wochenend- und Feiertagen die Frei-Felder. Die Position stellst du unter 'Positionen und Fenster' ein.",
+        "title": "Morgens: Öffnen",
+        "description": "Optionales Öffnen am Morgen. Ist auf der Seite „Abend: Schließen“ ein Arbeitstag-Sensor gewählt, gelten an Wochenend- und Feiertagen die Felder für freie Tage. Die Zielposition stellst du auf der Seite „Positionen und Fenster“ ein.",
         "data": {
-          "morning_enabled": "Morgens öffnen aktivieren",
+          "morning_enabled": "Öffnen am Morgen aktivieren",
           "go_back": "Zurück zum vorherigen Schritt"
         },
         "data_description": {
-          "morning_enabled": "Ohne diesen Schalter werden die Morgen-Auslöser ignoriert.",
-          "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
+          "morning_enabled": "Ausgeschaltet werden alle Auslöser dieser Seite ignoriert.",
+          "go_back": "Aktivieren und „Absenden“ wählen. Die Eingaben dieser Seite bleiben erhalten."
         },
         "sections": {
           "time_triggers": {
             "name": "Auslöser: Uhrzeit",
             "description": "Feste Uhrzeiten oder Zeit-Helfer.",
             "data": {
-              "morning_time": "Zu fester Uhrzeit",
-              "morning_time_free": "Zu fester Uhrzeit an freien Tagen",
-              "morning_time_helper": "Auslösezeitpunkt anhand Helfer",
+              "morning_time": "Feste Uhrzeit",
+              "morning_time_free": "Feste Uhrzeit an freien Tagen",
+              "morning_time_helper": "Zeit-Helfer",
               "morning_time_helper_free": "Zeit-Helfer an freien Tagen"
             },
             "data_description": {
-              "morning_time": "Öffnet täglich zu dieser Uhrzeit.",
-              "morning_time_free": "Nur mit Arbeitstag-Sensor (Abschnitt 'Abend: Schließen'). Ersetzt die feste Uhrzeit an Wochenend- und Feiertagen. Leer = an diesen Tagen keine feste Uhrzeit.",
-              "morning_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Öffnet zur Uhrzeit des Helfers.",
+              "morning_time": "Öffnet täglich zu dieser Uhrzeit. Leer = nicht verwenden.",
+              "morning_time_free": "Nur mit Arbeitstag-Sensor (Seite „Abend: Schließen“). Ersetzt die feste Uhrzeit an Wochenend- und Feiertagen. Leer = an diesen Tagen keine feste Uhrzeit.",
+              "morning_time_helper": "Datum/Uhrzeit-Helfer (nur Uhrzeit). Öffnet zu seiner Uhrzeit.",
               "morning_time_helper_free": "Nur mit Arbeitstag-Sensor. Zeit-Helfer (nur Uhrzeit) für Wochenend- und Feiertage. Leer = an diesen Tagen kein Helfer."
             }
           },
@@ -152,12 +153,12 @@
             "name": "Auslöser: Zeitplan und Helfer",
             "description": "Öffnet, sobald der Zeitplan endet oder der Nachtmodus-Helfer ausschaltet.",
             "data": {
-              "morning_schedule": "Zeitplan (öffnet, wenn er endet)",
+              "morning_schedule": "Zeitplan",
               "morning_helper_off": "Öffnen beim Ausschalten des Nachtmodus-Helfers"
             },
             "data_description": {
               "morning_schedule": "Öffnet, sobald der Zeitplan ausschaltet.",
-              "morning_helper_off": "Öffnet, wenn der Nachtmodus-Helfer aus dem Abschnitt 'Abend: Schließen' ausschaltet. Dort muss ein Helfer gewählt sein."
+              "morning_helper_off": "Öffnet, wenn der Nachtmodus-Helfer der Seite „Abend: Schließen“ ausschaltet. Dort muss ein Helfer gewählt sein."
             }
           },
           "sun_triggers": {
@@ -166,96 +167,100 @@
             "data": {
               "morning_sunrise": "Bei Sonnenaufgang",
               "sunrise_offset": "Versatz zum Sonnenaufgang (Minuten)",
-              "morning_earliest": "Frühestens um (Sonnenaufgang)",
-              "morning_earliest_free": "Frühestens um an freien Tagen (Sonnenaufgang)"
+              "morning_earliest": "Frühestens um",
+              "morning_earliest_free": "Frühestens um an freien Tagen"
             },
             "data_description": {
               "morning_sunrise": "Öffnet zum Sonnenaufgang plus Versatz.",
-              "sunrise_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenaufgang'.",
-              "morning_earliest": "Nur mit 'Bei Sonnenaufgang'. Ein früherer Sonnenaufgang wird auf diese Uhrzeit verschoben.",
-              "morning_earliest_free": "Nur mit Arbeitstag-Sensor und 'Bei Sonnenaufgang'. Gilt an Wochenend- und Feiertagen statt 'Frühestens um'. Leer = dann keine Untergrenze."
+              "sunrise_offset": "Negativ = vorher, positiv = nachher. Nur mit „Bei Sonnenaufgang“.",
+              "morning_earliest": "Nur mit „Bei Sonnenaufgang“. Ein früherer Sonnenaufgang wird auf diese Uhrzeit verschoben.",
+              "morning_earliest_free": "Nur mit Arbeitstag-Sensor und „Bei Sonnenaufgang“. Ersetzt „Frühestens um“ an Wochenend- und Feiertagen. Leer = dann keine Untergrenze."
             }
           },
           "opening": {
             "name": "Bedingung",
+            "description": "Gilt für alle Auslöser dieser Seite.",
             "data": {
               "morning_only_if_closed": "Nur öffnen, wenn geschlossen"
             },
             "data_description": {
-              "morning_only_if_closed": "Rollläden, die du von Hand weiter geöffnet hast als die Lüftungsposition, bleiben unberührt."
+              "morning_only_if_closed": "Rollläden, die weiter offen stehen als die Lüftungsposition, bleiben unberührt."
             }
           }
         }
       },
       "behavior": {
         "title": "Positionen und Fenster",
-        "description": "Positionen, Fensterlogik, Aussperrsicherung, Mückenmodus und Fenster-offen-Meldung.",
+        "description": "Positionen, Reaktion auf Fenster, Schutzfunktionen und Meldungen.",
         "data": {
           "go_back": "Zurück zum vorherigen Schritt"
         },
         "data_description": {
-          "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
+          "go_back": "Aktivieren und „Absenden“ wählen. Die Eingaben dieser Seite bleiben erhalten."
         },
         "sections": {
           "positions": {
             "name": "Positionen",
-            "description": "Gelten für alle Rollläden der Gruppe. Abweichungen je Rollladen stellst du in den Optionen unter 'Positionen je Rollladen' ein.",
+            "description": "0 % = zu, 100 % = offen. Gelten für alle Rollläden der Gruppe. Abweichungen je Rollladen stellst du über das Zahnrad unter „Positionen je Rollladen“ ein.",
             "data": {
-              "close_position": "Position geschlossen (%)",
-              "vent_position": "Lüftungsposition (%)",
-              "open_position": "Position geöffnet (%)"
+              "close_position": "Geschlossen (%)",
+              "vent_position": "Lüftung (%)",
+              "open_position": "Geöffnet (%)"
             },
             "data_description": {
               "close_position": "0 = ganz zu.",
-              "vent_position": "Position bei offenem oder gekipptem Fenster.",
-              "open_position": "Zielposition beim Öffnen am Morgen und bei Sturmschutz."
+              "vent_position": "Position bei gekipptem Fenster und nachts bei offenem Fenster.",
+              "open_position": "Ziel beim Öffnen am Morgen und beim Hochfahren im Sturmschutz."
             }
           },
           "window": {
             "name": "Fensterlogik",
+            "description": "Reaktion auf das Öffnen und Schließen der Fenster.",
             "data": {
               "window_follow": "Auf Fensteränderungen reagieren",
               "open_as_tilt": "Offenes Fenster wie gekippt behandeln",
               "restore_minutes": "Zurückfahren nur innerhalb (Minuten)"
             },
             "data_description": {
-              "window_follow": "Fenster auf: Rollladen fährt zur Lüftungsposition. Fenster zu: Rollladen fährt zurück.",
-              "open_as_tilt": "Nur mit 'Auf Fensteränderungen reagieren'. Tagsüber fährt der Rollladen bei ganz offenem Fenster sonst ganz auf. Nachts gilt immer die Lüftungsposition.",
-              "restore_minutes": "Nur mit 'Auf Fensteränderungen reagieren' und nur tagsüber (nachts wird immer geschlossen). 0 = unbegrenzt."
+              "window_follow": "Fenster auf: Rollladen fährt hoch (gekippt auf Lüftung, offen tagsüber ganz). Fenster zu: Rollladen fährt zurück.",
+              "open_as_tilt": "Nur mit „Auf Fensteränderungen reagieren“. Für Kontakte, die nur offen und zu kennen: Der Rollladen fährt dann auch tagsüber nur auf Lüftung.",
+              "restore_minutes": "Nur mit „Auf Fensteränderungen reagieren“. Bleibt das Fenster länger offen, fährt der Rollladen tagsüber nicht zurück. Nachts wird immer geschlossen. 0 = unbegrenzt."
             }
           },
           "protection": {
             "name": "Schutz",
             "description": "Aussperrsicherung und Handbetrieb.",
             "data": {
-              "lockout_delay": "Aussperrsicherung: Wartezeit nach dem Schließen (Sekunden)",
+              "lockout_delay": "Wartezeit der Aussperrsicherung (Sekunden)",
               "manual_minutes": "Handbetrieb respektieren (Minuten)"
             },
             "data_description": {
-              "lockout_delay": "Wirkt nur bei eingeschaltetem Schalter 'Aussperrsicherung'. Ist eine Tür oder ein Fenster ganz offen, wartet das Schließen, bis es zu ist, und danach diese Zeit. Gilt auch für das Zurückfahren nach dem Lüften. 0 = sofort nach dem Schließen.",
-              "manual_minutes": "Fährt jemand einen Rollladen von Hand oder eine andere Automation, lässt die Integration ihn so lange in Ruhe. Buttons und der Sturmschutz wirken trotzdem. 0 = aus."
+              "lockout_delay": "Nur mit eingeschaltetem Schalter „Aussperrsicherung“. Ist eine Tür oder ein Fenster ganz offen, wartet das Schließen, bis es zu ist, und danach diese Zeit. 0 = sofort.",
+              "manual_minutes": "Fährt jemand einen Rollladen per Taster, App oder andere Automation, lässt die Integration ihn so lange in Ruhe. Buttons und Sturmschutz wirken trotzdem. 0 = aus."
             }
           },
           "gnat": {
             "name": "Mückenmodus",
+            "description": "Lichter aus bei offenem Fenster nach Sonnenuntergang.",
             "data": {
               "gnat_mode": "Mückenmodus",
-              "gnat_exclude": "Ausnahmen für den Mückenmodus"
+              "gnat_exclude": "Ausnahmen"
             },
             "data_description": {
-              "gnat_mode": "Schaltet beim Öffnen eines Fensters nach Sonnenuntergang die Lichter im selben Bereich aus. Der Bereich kommt vom Fensterkontakt.",
-              "gnat_exclude": "Nur mit eingeschaltetem Mückenmodus. Diese Lichter bleiben an."
+              "gnat_mode": "Öffnet nach Sonnenuntergang ein Fenster, gehen die Lichter im Bereich des Fensterkontakts aus.",
+              "gnat_exclude": "Nur mit Mückenmodus. Diese Lichter bleiben an."
             }
           },
           "notify": {
             "name": "Fenster-offen-Meldung",
+            "description": "Erinnerung aufs Handy, wenn ein Fenster lange offen ist.",
             "data": {
-              "notify_minutes": "Fenster-offen-Meldung nach (Minuten)",
-              "notify_targets": "Companion-App-Geräte"
+              "notify_minutes": "Meldung nach (Minuten)",
+              "notify_targets": "Geräte (Companion App)"
             },
             "data_description": {
               "notify_minutes": "Meldung aufs Handy, wenn ein Fenster so lange offen ist. 0 = aus. Ab 1 Minute muss mindestens ein Gerät gewählt sein.",
-              "notify_targets": "Die Meldung enthält den Button 'Rollladen schließen' und verschwindet beim Schließen des Fensters."
+              "notify_targets": "Die Meldung enthält den Button „Rollladen schließen“ und verschwindet, sobald das Fenster zu ist."
             }
           }
         }
@@ -266,60 +271,62 @@
         "data": {
           "presence_entities": "Personen oder Geräte für Anwesenheit",
           "away_as_vacation": "Bei Abwesenheit wie Urlaubsmodus",
-          "vacation_random_minutes": "Zufällige Startverzögerung im Urlaubsmodus (Minuten)",
+          "vacation_random_minutes": "Zufällige Verzögerung im Urlaubsmodus (Minuten)",
           "pause_entities": "Pausier-Helfer",
           "pause_mode": "Pausier-Logik",
           "wind_entity": "Windsensor oder Wetter-Entität",
-          "wind_threshold": "Windgeschwindigkeit ab der Sturmschutz greift",
+          "wind_threshold": "Sturmschutz ab Windgeschwindigkeit",
           "storm_mode": "Verhalten bei Sturm",
           "go_back": "Zurück zum vorherigen Schritt"
         },
         "data_description": {
-          "presence_entities": "Optional. 'Zuhause' heißt: mindestens eine Entität steht auf 'home'.",
-          "away_as_vacation": "Wirkt nur mit Personen oder Geräten für Anwesenheit. Wenn niemand zuhause ist, gelten die Urlaubsregeln.",
+          "presence_entities": "Optional. Zuhause heißt: mindestens eine Entität steht auf „home“.",
+          "away_as_vacation": "Nur mit Personen oder Geräten für Anwesenheit. Ist niemand zuhause, gelten die Urlaubsregeln.",
           "vacation_random_minutes": "Anwesenheitssimulation: Start 0 bis X Minuten später. Gilt für Schließen und Öffnen.",
-          "pause_entities": "Solange die Helfer im Pausier-Zustand stehen, passiert nichts. Bei mehreren müssen alle im Pausier-Zustand sein. Sturmschutz und manuelle Buttons funktionieren weiter.",
-          "pause_mode": "Wirkt nur mit Pausier-Helfern.",
-          "wind_entity": "Für den Sturmschutz. Bei Wetter-Entitäten wird die Windgeschwindigkeit verwendet.",
-          "wind_threshold": "Wirkt nur mit Windsensor. Wird roh mit dem Wert der Quelle verglichen, die Einheit muss passen.",
-          "go_back": "Aktivieren und 'Absenden' wählen, um zurückzugehen. Eingaben dieser Seite bleiben erhalten."
+          "pause_entities": "Solange die Helfer im Pausier-Zustand stehen, fährt die Automatik nicht. Bei mehreren müssen alle passen. Sturmschutz und Buttons wirken weiter.",
+          "pause_mode": "Nur mit Pausier-Helfern.",
+          "wind_entity": "Für den Sturmschutz. Bei Wetter-Entitäten zählt die Windgeschwindigkeit.",
+          "wind_threshold": "Nur mit Windquelle. Wird direkt mit deren Wert verglichen, die Einheit muss passen.",
+          "storm_mode": "Hochfahren schützt Raffstores und Rollläden mit Wickelband, Herunterfahren schützt die Fenster.",
+          "go_back": "Aktivieren und „Absenden“ wählen. Die Eingaben dieser Seite bleiben erhalten."
         }
       }
     },
     "error": {
       "covers_required": "Bitte mindestens einen Rollladen wählen.",
-      "windows_required": "Bitte mindestens einen Fensterkontakt oder eine Kontakt-Gruppe wählen.",
+      "windows_required": "Bitte mindestens einen Fensterkontakt wählen.",
       "name_required": "Bitte einen Namen eingeben.",
+      "cover_in_other_group": "Diese Rollläden gehören schon zu einer anderen Gruppe: {groups}. Jeder Rollladen darf nur in einer Gruppe stehen, sonst steuern beide Gruppen gegeneinander.",
+      "copy_source_missing": "Die gewählte Gruppe gibt es nicht mehr. Bitte eine andere wählen oder das Feld leeren.",
       "entity_not_found": "Diese Entität gibt es nicht (mehr): {missing}. Bitte neu auswählen.",
       "no_evening_trigger": "Kein Auslöser gewählt. Bitte mindestens einen Auslöser für das Schließen festlegen.",
-      "lux_entity_required": "'Bei Dunkelheit' ist aktiv: Bitte einen Helligkeitssensor wählen.",
-      "lux_entity_without_trigger": "Der Helligkeitssensor wirkt nur mit 'Bei Dunkelheit (Helligkeit)'. Auslöser einschalten oder Sensor entfernen.",
-      "limit_needs_dynamic": "Frühestens/Spätestens wirkt nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Einen davon einschalten oder die Uhrzeit leeren.",
-      "latest_before_earliest": "'Spätestens' muss nach 'Frühestens' liegen.",
-      "helper_needed_for_morning": "'Morgens öffnen' nutzt das Ausschalten dieses Helfers. Helfer wählen oder dort die Option abschalten.",
+      "lux_entity_required": "„Bei Dunkelheit“ ist eingeschaltet: Bitte einen Helligkeitssensor wählen.",
+      "lux_entity_without_trigger": "Der Helligkeitssensor wirkt nur mit „Bei Dunkelheit“. Auslöser einschalten oder Sensor entfernen.",
+      "limit_needs_dynamic": "Zeitgrenzen wirken nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Einen davon einschalten oder die Uhrzeit leeren.",
+      "latest_before_earliest": "„Spätestens um“ muss nach „Frühestens um“ liegen.",
+      "helper_needed_for_morning": "Die Seite „Morgens: Öffnen“ nutzt das Ausschalten dieses Helfers. Helfer wählen oder dort „Öffnen beim Ausschalten des Nachtmodus-Helfers“ abschalten.",
       "helper_no_time": "Dieser Helfer hat keine Uhrzeit. Bitte einen Datum/Uhrzeit-Helfer mit Uhrzeit wählen.",
-      "helper_has_date": "Dieser Helfer enthält ein Datum und löst nur einmal aus. Bitte einen Helfer 'nur Uhrzeit' verwenden.",
-      "no_morning_trigger": "'Morgens öffnen' ist aktiv, aber kein Auslöser gewählt. Bitte mindestens einen Auslöser festlegen.",
-      "helper_off_needs_helper": "Im Abschnitt 'Abend: Schließen' ist kein Nachtmodus-Helfer gewählt. Dort einen wählen oder diese Option abschalten.",
-      "limit_needs_sunrise": "'Frühestens um' wirkt nur mit 'Bei Sonnenaufgang'. Auslöser einschalten oder Uhrzeit leeren.",
-      "vent_below_close": "Die Lüftungsposition darf nicht unter der Geschlossen-Position liegen.",
-      "open_not_above_close": "Die Geöffnet-Position muss über der Geschlossen-Position liegen.",
-      "open_below_vent": "Die Geöffnet-Position darf nicht unter der Lüftungsposition liegen.",
-      "no_mobile_app": "Es ist keine Companion App eingerichtet. Meldung auf 0 setzen oder zuerst die App verbinden.",
+      "helper_has_date": "Dieser Helfer enthält ein Datum und löst nur einmal aus. Bitte einen Helfer nur mit Uhrzeit verwenden.",
+      "no_morning_trigger": "Das Öffnen am Morgen ist aktiv, aber kein Auslöser gewählt. Bitte mindestens einen Auslöser festlegen.",
+      "helper_off_needs_helper": "Auf der Seite „Abend: Schließen“ ist kein Nachtmodus-Helfer gewählt. Dort einen wählen oder diese Option abschalten.",
+      "limit_needs_sunrise": "„Frühestens um“ wirkt nur mit „Bei Sonnenaufgang“. Auslöser einschalten oder Uhrzeit leeren.",
+      "vent_below_close": "Die Lüftungsposition darf nicht unter der Position für geschlossen liegen.",
+      "open_not_above_close": "Die Position für geöffnet muss über der Position für geschlossen liegen.",
+      "open_below_vent": "Die Position für geöffnet darf nicht unter der Lüftungsposition liegen.",
+      "no_mobile_app": "Es ist keine Companion App verbunden. Meldung auf 0 setzen oder zuerst die App verbinden.",
       "notify_targets_required": "Bitte mindestens ein Gerät für die Fenster-offen-Meldung wählen.",
       "notify_minutes_required": "Geräte sind gewählt, aber die Meldung ist aus. Bitte eine Zeit ab 1 Minute eintragen oder die Geräte entfernen.",
       "gnat_exclude_without_mode": "Ausnahmen wirken nur mit eingeschaltetem Mückenmodus. Modus einschalten oder Ausnahmen entfernen.",
-      "restore_without_follow": "Das Zeitfenster wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder 0 eintragen.",
-      "tilt_without_follow": "Diese Option wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder diese abschalten.",
+      "restore_without_follow": "Das Zeitfenster wirkt nur mit „Auf Fensteränderungen reagieren“. Option einschalten oder 0 eintragen.",
+      "tilt_without_follow": "Diese Option wirkt nur mit „Auf Fensteränderungen reagieren“. Option einschalten oder diese abschalten.",
       "wind_no_speed": "Diese Wetter-Entität liefert keine Windgeschwindigkeit. Bitte eine andere Quelle wählen.",
-      "wind_not_numeric": "Dieser Sensor liefert keinen Zahlenwert. Bitte einen Windgeschwindigkeits-Sensor wählen.",
-      "free_needs_workday": "Dieses Feld wirkt nur mit Arbeitstag-Sensor (Abschnitt 'Abend: Schließen'). Sensor wählen oder Feld leeren.",
-      "workday_needed_for_morning": "'Morgens öffnen' nutzt Zeiten für freie Tage. Arbeitstag-Sensor wählen oder dort die Frei-Felder leeren.",
+      "wind_not_numeric": "Dieser Sensor liefert keinen Zahlenwert. Bitte einen Sensor für Windgeschwindigkeit wählen.",
+      "free_needs_workday": "Dieses Feld wirkt nur mit Arbeitstag-Sensor (Seite „Abend: Schließen“). Sensor wählen oder Feld leeren.",
+      "workday_needed_for_morning": "Die Seite „Morgens: Öffnen“ nutzt Zeiten für freie Tage. Arbeitstag-Sensor wählen oder dort die Felder für freie Tage leeren.",
       "not_workday_sensor": "Das ist kein Sensor der Workday-Integration. Bitte den Arbeitstag-Sensor von Workday wählen.",
-      "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
-      "next_step_failed": "Der nächste Schritt „{step}“ konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert.",
       "section_errors": "Bitte die Eingaben prüfen: {details}",
-      "copy_source_missing": "Die gewählte Gruppe gibt es nicht mehr. Bitte eine andere wählen oder das Feld leeren."
+      "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
+      "next_step_failed": "Der nächste Schritt „{step}“ konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
     },
     "abort": {
       "form_build_failed": "Das Formular „{step}“ konnte nicht geöffnet werden: {error}. Bitte den Protokollauszug an den Entwickler senden.",
@@ -331,10 +338,11 @@
     "step": {
       "init": {
         "title": "Extended ShutterControl",
+        "description": "Welche Einstellungen möchtest du ändern?",
         "menu_options": {
           "covers": "Rollläden und Fenster",
           "evening": "Abend: Schließen",
-          "morning": "Morgens öffnen",
+          "morning": "Morgens: Öffnen",
           "behavior": "Positionen und Fenster",
           "positions": "Positionen je Rollladen",
           "extras": "Anwesenheit, Pause und Sturm"
@@ -345,40 +353,40 @@
         "description": "Rollläden und Fensterkontakte dieser Gruppe.",
         "data": {
           "covers": "Rollläden",
-          "window_sensors": "Fensterkontakte oder Fensterkontakt-Gruppe"
+          "window_sensors": "Fensterkontakte"
         },
         "data_description": {
-          "covers": "Alle Rollläden, für die diese Einstellungen gelten. Für unterschiedliche Fenster legst du weitere Einträge an.",
-          "window_sensors": "Pflicht. Binäre Sensoren (an = offen), Drei-Zustands-Sensoren (offen, gekippt, geschlossen) oder eine Gruppe."
+          "covers": "Alle Rollläden dieser Gruppe. Jeder Rollladen gehört zu genau einer Gruppe.",
+          "window_sensors": "Binäre Sensoren (an = offen), Sensoren mit drei Zuständen (offen, gekippt, geschlossen) oder eine Gruppe. Jeder Kontakt wirkt auf alle Rollläden der Gruppe."
         }
       },
       "evening": {
         "title": "Abend: Schließen",
-        "description": "Wann sollen die Rollläden abends schließen? Mit Arbeitstag-Sensor kannst du für Abende vor Wochenend- und Feiertagen eigene Zeiten festlegen. Mehrere Auslöser sind kombinierbar. Sonne und Helligkeit laufen höchstens einmal pro Abend.",
+        "description": "Wann sollen die Rollläden abends schließen? Mehrere Auslöser sind kombinierbar, der erste gewinnt.",
         "sections": {
           "day_type": {
             "name": "Tagesart",
-            "description": "Optional. Unterscheidet Arbeitstage von Wochenend- und Feiertagen.",
+            "description": "Optional: eigene Zeiten für Abende vor Wochenend- und Feiertagen.",
             "data": {
               "workday_sensor": "Arbeitstag-Sensor (Workday)"
             },
             "data_description": {
-              "workday_sensor": "Optional. Sensor der Workday-Integration: an = Arbeitstag, aus = Wochenende oder Feiertag. Damit gelten an freien Tagen eigene Zeiten. Abends zählt der Folgetag (Frei-Zeiten vor einem freien Tag, also z. B. freitags), morgens der Tag selbst. Gilt auch für 'Morgens öffnen'. Ohne Auskunft des Sensors gilt die Arbeitstag-Zeit."
+              "workday_sensor": "Optional. Sensor der Workday-Integration: an = Arbeitstag, aus = Wochenende oder Feiertag. Damit gelten an freien Tagen eigene Zeiten. Abends zählt der Folgetag, morgens der Tag selbst. Gilt auch für die Seite „Morgens: Öffnen“. Ohne Auskunft des Sensors gilt die Arbeitstag-Zeit."
             }
           },
           "time_triggers": {
             "name": "Auslöser: Uhrzeit",
             "description": "Feste Uhrzeiten oder Zeit-Helfer.",
             "data": {
-              "evening_time": "Zu fester Uhrzeit",
-              "evening_time_free": "Zu fester Uhrzeit vor freien Tagen",
-              "evening_time_helper": "Auslösezeitpunkt anhand Helfer",
+              "evening_time": "Feste Uhrzeit",
+              "evening_time_free": "Feste Uhrzeit vor freien Tagen",
+              "evening_time_helper": "Zeit-Helfer",
               "evening_time_helper_free": "Zeit-Helfer vor freien Tagen"
             },
             "data_description": {
-              "evening_time": "Schließt täglich zu dieser Uhrzeit. Leer lassen = nicht verwenden.",
+              "evening_time": "Schließt täglich zu dieser Uhrzeit. Leer = nicht verwenden.",
               "evening_time_free": "Nur mit Arbeitstag-Sensor. Ersetzt die feste Uhrzeit am Abend vor einem Wochenend- oder Feiertag. Leer = an diesen Abenden keine feste Uhrzeit.",
-              "evening_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Schließt, sobald die Uhrzeit des Helfers erreicht ist.",
+              "evening_time_helper": "Datum/Uhrzeit-Helfer (nur Uhrzeit). Schließt, sobald seine Uhrzeit erreicht ist.",
               "evening_time_helper_free": "Nur mit Arbeitstag-Sensor. Zeit-Helfer (nur Uhrzeit) für Abende vor einem Wochenend- oder Feiertag. Leer = an diesen Abenden kein Helfer."
             }
           },
@@ -391,12 +399,12 @@
             },
             "data_description": {
               "evening_schedule": "Schließt, sobald der Zeitplan einschaltet.",
-              "evening_helper": "Schließt, sobald die Entität auf 'an' wechselt. Wird auch für 'Öffnen beim Ausschalten des Nachtmodus-Helfers' verwendet."
+              "evening_helper": "Schließt, sobald die Entität einschaltet. Auch für „Öffnen beim Ausschalten des Nachtmodus-Helfers“ auf der Seite „Morgens: Öffnen“."
             }
           },
           "sun_triggers": {
             "name": "Auslöser: Sonne",
-            "description": "Sonnenuntergang oder Sonnenhöhe. Läuft höchstens einmal pro Abend.",
+            "description": "Sonnenuntergang oder Sonnenhöhe. Löst höchstens einmal pro Abend aus.",
             "data": {
               "trigger_sunset": "Bei Sonnenuntergang",
               "sunset_offset": "Versatz zum Sonnenuntergang (Minuten)",
@@ -405,23 +413,23 @@
             },
             "data_description": {
               "trigger_sunset": "Schließt zum Sonnenuntergang plus Versatz.",
-              "sunset_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenuntergang'.",
-              "trigger_elevation": "Löst abends aus, wenn die Sonne unter die Höhe sinkt.",
-              "elevation": "Beispiel: -6° = Ende der bürgerlichen Dämmerung. Wirkt nur mit 'Bei Sonnenhöhe'."
+              "sunset_offset": "Negativ = vorher, positiv = nachher. Nur mit „Bei Sonnenuntergang“.",
+              "trigger_elevation": "Schließt, wenn die Sonne abends unter die eingestellte Höhe sinkt.",
+              "elevation": "Beispiel: -6° = Ende der bürgerlichen Dämmerung. Nur mit „Bei Sonnenhöhe“."
             }
           },
           "lux_triggers": {
             "name": "Auslöser: Helligkeit",
-            "description": "Schließt bei Dunkelheit. Läuft höchstens einmal pro Abend.",
+            "description": "Schließt bei Dunkelheit. Löst höchstens einmal pro Abend aus.",
             "data": {
-              "trigger_lux": "Bei Dunkelheit (Helligkeit)",
+              "trigger_lux": "Bei Dunkelheit",
               "lux_entity": "Helligkeitssensor",
               "lux_threshold": "Schwelle (lx)"
             },
             "data_description": {
-              "trigger_lux": "Löst abends aus, wenn die Helligkeit unter die Schwelle fällt.",
-              "lux_entity": "Pflicht, wenn der Helligkeits-Auslöser aktiv ist. Nur zusammen mit diesem Auslöser wählen.",
-              "lux_threshold": "Wirkt nur mit 'Bei Dunkelheit (Helligkeit)'."
+              "trigger_lux": "Schließt, wenn die Helligkeit abends unter die Schwelle fällt.",
+              "lux_entity": "Pflicht mit „Bei Dunkelheit“, sonst leer lassen.",
+              "lux_threshold": "Nur mit „Bei Dunkelheit“."
             }
           },
           "limits": {
@@ -434,37 +442,37 @@
               "latest_free": "Spätestens um (vor freien Tagen)"
             },
             "data_description": {
-              "earliest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Frühere Auslöser werden auf diese Uhrzeit verschoben.",
-              "earliest_free": "Nur mit Arbeitstag-Sensor und Sonnen- oder Helligkeits-Auslöser. Gilt am Abend vor einem freien Tag statt 'Frühestens um'. Leer = dann keine Untergrenze.",
-              "latest": "Nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Schließt zu dieser Uhrzeit, falls diese Auslöser bis dahin nicht ausgelöst haben.",
-              "latest_free": "Nur mit Arbeitstag-Sensor und Sonnen- oder Helligkeits-Auslöser. Gilt am Abend vor einem freien Tag statt 'Spätestens um'. Leer = dann kein Fallback."
+              "earliest": "Gilt für Sonne und Helligkeit. Frühere Auslöser werden auf diese Uhrzeit verschoben.",
+              "earliest_free": "Nur mit Arbeitstag-Sensor. Ersetzt „Frühestens um“ am Abend vor einem freien Tag. Leer = dann keine Untergrenze.",
+              "latest": "Gilt für Sonne und Helligkeit. Schließt zu dieser Uhrzeit, falls sie bis dahin nicht ausgelöst haben.",
+              "latest_free": "Nur mit Arbeitstag-Sensor. Ersetzt „Spätestens um“ am Abend vor einem freien Tag. Leer = dann keine Obergrenze."
             }
           }
         }
       },
       "morning": {
-        "title": "Morgens öffnen",
-        "description": "Optionale Öffnung am Morgen. Ist im Abschnitt 'Abend: Schließen' ein Arbeitstag-Sensor gewählt, gelten an Wochenend- und Feiertagen die Frei-Felder. Die Position stellst du unter 'Positionen und Fenster' ein.",
+        "title": "Morgens: Öffnen",
+        "description": "Optionales Öffnen am Morgen. Ist auf der Seite „Abend: Schließen“ ein Arbeitstag-Sensor gewählt, gelten an Wochenend- und Feiertagen die Felder für freie Tage. Die Zielposition stellst du auf der Seite „Positionen und Fenster“ ein.",
         "data": {
-          "morning_enabled": "Morgens öffnen aktivieren"
+          "morning_enabled": "Öffnen am Morgen aktivieren"
         },
         "data_description": {
-          "morning_enabled": "Ohne diesen Schalter werden die Morgen-Auslöser ignoriert."
+          "morning_enabled": "Ausgeschaltet werden alle Auslöser dieser Seite ignoriert."
         },
         "sections": {
           "time_triggers": {
             "name": "Auslöser: Uhrzeit",
             "description": "Feste Uhrzeiten oder Zeit-Helfer.",
             "data": {
-              "morning_time": "Zu fester Uhrzeit",
-              "morning_time_free": "Zu fester Uhrzeit an freien Tagen",
-              "morning_time_helper": "Auslösezeitpunkt anhand Helfer",
+              "morning_time": "Feste Uhrzeit",
+              "morning_time_free": "Feste Uhrzeit an freien Tagen",
+              "morning_time_helper": "Zeit-Helfer",
               "morning_time_helper_free": "Zeit-Helfer an freien Tagen"
             },
             "data_description": {
-              "morning_time": "Öffnet täglich zu dieser Uhrzeit.",
-              "morning_time_free": "Nur mit Arbeitstag-Sensor (Abschnitt 'Abend: Schließen'). Ersetzt die feste Uhrzeit an Wochenend- und Feiertagen. Leer = an diesen Tagen keine feste Uhrzeit.",
-              "morning_time_helper": "Zeit-Helfer (input_datetime, nur Uhrzeit). Öffnet zur Uhrzeit des Helfers.",
+              "morning_time": "Öffnet täglich zu dieser Uhrzeit. Leer = nicht verwenden.",
+              "morning_time_free": "Nur mit Arbeitstag-Sensor (Seite „Abend: Schließen“). Ersetzt die feste Uhrzeit an Wochenend- und Feiertagen. Leer = an diesen Tagen keine feste Uhrzeit.",
+              "morning_time_helper": "Datum/Uhrzeit-Helfer (nur Uhrzeit). Öffnet zu seiner Uhrzeit.",
               "morning_time_helper_free": "Nur mit Arbeitstag-Sensor. Zeit-Helfer (nur Uhrzeit) für Wochenend- und Feiertage. Leer = an diesen Tagen kein Helfer."
             }
           },
@@ -472,12 +480,12 @@
             "name": "Auslöser: Zeitplan und Helfer",
             "description": "Öffnet, sobald der Zeitplan endet oder der Nachtmodus-Helfer ausschaltet.",
             "data": {
-              "morning_schedule": "Zeitplan (öffnet, wenn er endet)",
+              "morning_schedule": "Zeitplan",
               "morning_helper_off": "Öffnen beim Ausschalten des Nachtmodus-Helfers"
             },
             "data_description": {
               "morning_schedule": "Öffnet, sobald der Zeitplan ausschaltet.",
-              "morning_helper_off": "Öffnet, wenn der Nachtmodus-Helfer aus dem Abschnitt 'Abend: Schließen' ausschaltet. Dort muss ein Helfer gewählt sein."
+              "morning_helper_off": "Öffnet, wenn der Nachtmodus-Helfer der Seite „Abend: Schließen“ ausschaltet. Dort muss ein Helfer gewählt sein."
             }
           },
           "sun_triggers": {
@@ -486,90 +494,94 @@
             "data": {
               "morning_sunrise": "Bei Sonnenaufgang",
               "sunrise_offset": "Versatz zum Sonnenaufgang (Minuten)",
-              "morning_earliest": "Frühestens um (Sonnenaufgang)",
-              "morning_earliest_free": "Frühestens um an freien Tagen (Sonnenaufgang)"
+              "morning_earliest": "Frühestens um",
+              "morning_earliest_free": "Frühestens um an freien Tagen"
             },
             "data_description": {
               "morning_sunrise": "Öffnet zum Sonnenaufgang plus Versatz.",
-              "sunrise_offset": "Negativ = vorher, positiv = nachher. Wirkt nur mit 'Bei Sonnenaufgang'.",
-              "morning_earliest": "Nur mit 'Bei Sonnenaufgang'. Ein früherer Sonnenaufgang wird auf diese Uhrzeit verschoben.",
-              "morning_earliest_free": "Nur mit Arbeitstag-Sensor und 'Bei Sonnenaufgang'. Gilt an Wochenend- und Feiertagen statt 'Frühestens um'. Leer = dann keine Untergrenze."
+              "sunrise_offset": "Negativ = vorher, positiv = nachher. Nur mit „Bei Sonnenaufgang“.",
+              "morning_earliest": "Nur mit „Bei Sonnenaufgang“. Ein früherer Sonnenaufgang wird auf diese Uhrzeit verschoben.",
+              "morning_earliest_free": "Nur mit Arbeitstag-Sensor und „Bei Sonnenaufgang“. Ersetzt „Frühestens um“ an Wochenend- und Feiertagen. Leer = dann keine Untergrenze."
             }
           },
           "opening": {
             "name": "Bedingung",
+            "description": "Gilt für alle Auslöser dieser Seite.",
             "data": {
               "morning_only_if_closed": "Nur öffnen, wenn geschlossen"
             },
             "data_description": {
-              "morning_only_if_closed": "Rollläden, die du von Hand weiter geöffnet hast als die Lüftungsposition, bleiben unberührt."
+              "morning_only_if_closed": "Rollläden, die weiter offen stehen als die Lüftungsposition, bleiben unberührt."
             }
           }
         }
       },
       "behavior": {
         "title": "Positionen und Fenster",
-        "description": "Positionen, Fensterlogik, Aussperrsicherung, Mückenmodus und Fenster-offen-Meldung.",
+        "description": "Positionen, Reaktion auf Fenster, Schutzfunktionen und Meldungen.",
         "sections": {
           "positions": {
             "name": "Positionen",
-            "description": "Gelten für alle Rollläden der Gruppe. Abweichungen je Rollladen stellst du in den Optionen unter 'Positionen je Rollladen' ein.",
+            "description": "0 % = zu, 100 % = offen. Gelten für alle Rollläden der Gruppe. Abweichungen je Rollladen stellst du über das Zahnrad unter „Positionen je Rollladen“ ein.",
             "data": {
-              "close_position": "Position geschlossen (%)",
-              "vent_position": "Lüftungsposition (%)",
-              "open_position": "Position geöffnet (%)"
+              "close_position": "Geschlossen (%)",
+              "vent_position": "Lüftung (%)",
+              "open_position": "Geöffnet (%)"
             },
             "data_description": {
               "close_position": "0 = ganz zu.",
-              "vent_position": "Position bei offenem oder gekipptem Fenster.",
-              "open_position": "Zielposition beim Öffnen am Morgen und bei Sturmschutz."
+              "vent_position": "Position bei gekipptem Fenster und nachts bei offenem Fenster.",
+              "open_position": "Ziel beim Öffnen am Morgen und beim Hochfahren im Sturmschutz."
             }
           },
           "window": {
             "name": "Fensterlogik",
+            "description": "Reaktion auf das Öffnen und Schließen der Fenster.",
             "data": {
               "window_follow": "Auf Fensteränderungen reagieren",
               "open_as_tilt": "Offenes Fenster wie gekippt behandeln",
               "restore_minutes": "Zurückfahren nur innerhalb (Minuten)"
             },
             "data_description": {
-              "window_follow": "Fenster auf: Rollladen fährt zur Lüftungsposition. Fenster zu: Rollladen fährt zurück.",
-              "open_as_tilt": "Nur mit 'Auf Fensteränderungen reagieren'. Tagsüber fährt der Rollladen bei ganz offenem Fenster sonst ganz auf. Nachts gilt immer die Lüftungsposition.",
-              "restore_minutes": "Nur mit 'Auf Fensteränderungen reagieren' und nur tagsüber (nachts wird immer geschlossen). 0 = unbegrenzt."
+              "window_follow": "Fenster auf: Rollladen fährt hoch (gekippt auf Lüftung, offen tagsüber ganz). Fenster zu: Rollladen fährt zurück.",
+              "open_as_tilt": "Nur mit „Auf Fensteränderungen reagieren“. Für Kontakte, die nur offen und zu kennen: Der Rollladen fährt dann auch tagsüber nur auf Lüftung.",
+              "restore_minutes": "Nur mit „Auf Fensteränderungen reagieren“. Bleibt das Fenster länger offen, fährt der Rollladen tagsüber nicht zurück. Nachts wird immer geschlossen. 0 = unbegrenzt."
             }
           },
           "protection": {
             "name": "Schutz",
             "description": "Aussperrsicherung und Handbetrieb.",
             "data": {
-              "lockout_delay": "Aussperrsicherung: Wartezeit nach dem Schließen (Sekunden)",
+              "lockout_delay": "Wartezeit der Aussperrsicherung (Sekunden)",
               "manual_minutes": "Handbetrieb respektieren (Minuten)"
             },
             "data_description": {
-              "lockout_delay": "Wirkt nur bei eingeschaltetem Schalter 'Aussperrsicherung'. Ist eine Tür oder ein Fenster ganz offen, wartet das Schließen, bis es zu ist, und danach diese Zeit. Gilt auch für das Zurückfahren nach dem Lüften. 0 = sofort nach dem Schließen.",
-              "manual_minutes": "Fährt jemand einen Rollladen von Hand oder eine andere Automation, lässt die Integration ihn so lange in Ruhe. Buttons und der Sturmschutz wirken trotzdem. 0 = aus."
+              "lockout_delay": "Nur mit eingeschaltetem Schalter „Aussperrsicherung“. Ist eine Tür oder ein Fenster ganz offen, wartet das Schließen, bis es zu ist, und danach diese Zeit. 0 = sofort.",
+              "manual_minutes": "Fährt jemand einen Rollladen per Taster, App oder andere Automation, lässt die Integration ihn so lange in Ruhe. Buttons und Sturmschutz wirken trotzdem. 0 = aus."
             }
           },
           "gnat": {
             "name": "Mückenmodus",
+            "description": "Lichter aus bei offenem Fenster nach Sonnenuntergang.",
             "data": {
               "gnat_mode": "Mückenmodus",
-              "gnat_exclude": "Ausnahmen für den Mückenmodus"
+              "gnat_exclude": "Ausnahmen"
             },
             "data_description": {
-              "gnat_mode": "Schaltet beim Öffnen eines Fensters nach Sonnenuntergang die Lichter im selben Bereich aus. Der Bereich kommt vom Fensterkontakt.",
-              "gnat_exclude": "Nur mit eingeschaltetem Mückenmodus. Diese Lichter bleiben an."
+              "gnat_mode": "Öffnet nach Sonnenuntergang ein Fenster, gehen die Lichter im Bereich des Fensterkontakts aus.",
+              "gnat_exclude": "Nur mit Mückenmodus. Diese Lichter bleiben an."
             }
           },
           "notify": {
             "name": "Fenster-offen-Meldung",
+            "description": "Erinnerung aufs Handy, wenn ein Fenster lange offen ist.",
             "data": {
-              "notify_minutes": "Fenster-offen-Meldung nach (Minuten)",
-              "notify_targets": "Companion-App-Geräte"
+              "notify_minutes": "Meldung nach (Minuten)",
+              "notify_targets": "Geräte (Companion App)"
             },
             "data_description": {
               "notify_minutes": "Meldung aufs Handy, wenn ein Fenster so lange offen ist. 0 = aus. Ab 1 Minute muss mindestens ein Gerät gewählt sein.",
-              "notify_targets": "Die Meldung enthält den Button 'Rollladen schließen' und verschwindet beim Schließen des Fensters."
+              "notify_targets": "Die Meldung enthält den Button „Rollladen schließen“ und verschwindet, sobald das Fenster zu ist."
             }
           }
         }
@@ -580,21 +592,22 @@
         "data": {
           "presence_entities": "Personen oder Geräte für Anwesenheit",
           "away_as_vacation": "Bei Abwesenheit wie Urlaubsmodus",
-          "vacation_random_minutes": "Zufällige Startverzögerung im Urlaubsmodus (Minuten)",
+          "vacation_random_minutes": "Zufällige Verzögerung im Urlaubsmodus (Minuten)",
           "pause_entities": "Pausier-Helfer",
           "pause_mode": "Pausier-Logik",
           "wind_entity": "Windsensor oder Wetter-Entität",
-          "wind_threshold": "Windgeschwindigkeit ab der Sturmschutz greift",
+          "wind_threshold": "Sturmschutz ab Windgeschwindigkeit",
           "storm_mode": "Verhalten bei Sturm"
         },
         "data_description": {
-          "presence_entities": "Optional. 'Zuhause' heißt: mindestens eine Entität steht auf 'home'.",
-          "away_as_vacation": "Wirkt nur mit Personen oder Geräten für Anwesenheit. Wenn niemand zuhause ist, gelten die Urlaubsregeln.",
+          "presence_entities": "Optional. Zuhause heißt: mindestens eine Entität steht auf „home“.",
+          "away_as_vacation": "Nur mit Personen oder Geräten für Anwesenheit. Ist niemand zuhause, gelten die Urlaubsregeln.",
           "vacation_random_minutes": "Anwesenheitssimulation: Start 0 bis X Minuten später. Gilt für Schließen und Öffnen.",
-          "pause_entities": "Solange die Helfer im Pausier-Zustand stehen, passiert nichts. Bei mehreren müssen alle im Pausier-Zustand sein. Sturmschutz und manuelle Buttons funktionieren weiter.",
-          "pause_mode": "Wirkt nur mit Pausier-Helfern.",
-          "wind_entity": "Für den Sturmschutz. Bei Wetter-Entitäten wird die Windgeschwindigkeit verwendet.",
-          "wind_threshold": "Wirkt nur mit Windsensor. Wird roh mit dem Wert der Quelle verglichen, die Einheit muss passen."
+          "pause_entities": "Solange die Helfer im Pausier-Zustand stehen, fährt die Automatik nicht. Bei mehreren müssen alle passen. Sturmschutz und Buttons wirken weiter.",
+          "pause_mode": "Nur mit Pausier-Helfern.",
+          "wind_entity": "Für den Sturmschutz. Bei Wetter-Entitäten zählt die Windgeschwindigkeit.",
+          "wind_threshold": "Nur mit Windquelle. Wird direkt mit deren Wert verglichen, die Einheit muss passen.",
+          "storm_mode": "Hochfahren schützt Raffstores und Rollläden mit Wickelband, Herunterfahren schützt die Fenster."
         }
       },
       "positions": {
@@ -602,15 +615,18 @@
         "description": "Wähle den Rollladen, dessen Positionen von der Gruppe abweichen sollen.",
         "data": {
           "cover": "Rollladen"
+        },
+        "data_description": {
+          "cover": "Rollladen, dessen Positionen von der Gruppe abweichen sollen."
         }
       },
       "cover_positions": {
         "title": "Positionen für {cover}",
-        "description": "Leere Felder übernehmen den Wert der Gruppe (geschlossen {group_close} %, Lüftung {group_vent} %, geöffnet {group_open} %). Alle Felder leeren entfernt die Abweichung.",
+        "description": "Leere Felder übernehmen den Wert der Gruppe: geschlossen {group_close} %, Lüftung {group_vent} %, geöffnet {group_open} %. Sind alle Felder leer, wird die Abweichung entfernt.",
         "data": {
-          "close": "Position geschlossen (%)",
-          "vent": "Lüftungsposition (%)",
-          "open": "Position geöffnet (%)"
+          "close": "Geschlossen (%)",
+          "vent": "Lüftung (%)",
+          "open": "Geöffnet (%)"
         },
         "data_description": {
           "close": "Leer = Wert der Gruppe.",
@@ -621,38 +637,39 @@
     },
     "error": {
       "covers_required": "Bitte mindestens einen Rollladen wählen.",
-      "windows_required": "Bitte mindestens einen Fensterkontakt oder eine Kontakt-Gruppe wählen.",
+      "windows_required": "Bitte mindestens einen Fensterkontakt wählen.",
       "name_required": "Bitte einen Namen eingeben.",
+      "cover_in_other_group": "Diese Rollläden gehören schon zu einer anderen Gruppe: {groups}. Jeder Rollladen darf nur in einer Gruppe stehen, sonst steuern beide Gruppen gegeneinander.",
+      "copy_source_missing": "Die gewählte Gruppe gibt es nicht mehr. Bitte eine andere wählen oder das Feld leeren.",
       "entity_not_found": "Diese Entität gibt es nicht (mehr): {missing}. Bitte neu auswählen.",
       "no_evening_trigger": "Kein Auslöser gewählt. Bitte mindestens einen Auslöser für das Schließen festlegen.",
-      "lux_entity_required": "'Bei Dunkelheit' ist aktiv: Bitte einen Helligkeitssensor wählen.",
-      "lux_entity_without_trigger": "Der Helligkeitssensor wirkt nur mit 'Bei Dunkelheit (Helligkeit)'. Auslöser einschalten oder Sensor entfernen.",
-      "limit_needs_dynamic": "Frühestens/Spätestens wirkt nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Einen davon einschalten oder die Uhrzeit leeren.",
-      "latest_before_earliest": "'Spätestens' muss nach 'Frühestens' liegen.",
-      "helper_needed_for_morning": "'Morgens öffnen' nutzt das Ausschalten dieses Helfers. Helfer wählen oder dort die Option abschalten.",
+      "lux_entity_required": "„Bei Dunkelheit“ ist eingeschaltet: Bitte einen Helligkeitssensor wählen.",
+      "lux_entity_without_trigger": "Der Helligkeitssensor wirkt nur mit „Bei Dunkelheit“. Auslöser einschalten oder Sensor entfernen.",
+      "limit_needs_dynamic": "Zeitgrenzen wirken nur mit Sonnenuntergang, Sonnenhöhe oder Helligkeit. Einen davon einschalten oder die Uhrzeit leeren.",
+      "latest_before_earliest": "„Spätestens um“ muss nach „Frühestens um“ liegen.",
+      "helper_needed_for_morning": "Die Seite „Morgens: Öffnen“ nutzt das Ausschalten dieses Helfers. Helfer wählen oder dort „Öffnen beim Ausschalten des Nachtmodus-Helfers“ abschalten.",
       "helper_no_time": "Dieser Helfer hat keine Uhrzeit. Bitte einen Datum/Uhrzeit-Helfer mit Uhrzeit wählen.",
-      "helper_has_date": "Dieser Helfer enthält ein Datum und löst nur einmal aus. Bitte einen Helfer 'nur Uhrzeit' verwenden.",
-      "no_morning_trigger": "'Morgens öffnen' ist aktiv, aber kein Auslöser gewählt. Bitte mindestens einen Auslöser festlegen.",
-      "helper_off_needs_helper": "Im Abschnitt 'Abend: Schließen' ist kein Nachtmodus-Helfer gewählt. Dort einen wählen oder diese Option abschalten.",
-      "limit_needs_sunrise": "'Frühestens um' wirkt nur mit 'Bei Sonnenaufgang'. Auslöser einschalten oder Uhrzeit leeren.",
-      "vent_below_close": "Die Lüftungsposition darf nicht unter der Geschlossen-Position liegen.",
-      "open_not_above_close": "Die Geöffnet-Position muss über der Geschlossen-Position liegen.",
-      "open_below_vent": "Die Geöffnet-Position darf nicht unter der Lüftungsposition liegen.",
-      "no_mobile_app": "Es ist keine Companion App eingerichtet. Meldung auf 0 setzen oder zuerst die App verbinden.",
+      "helper_has_date": "Dieser Helfer enthält ein Datum und löst nur einmal aus. Bitte einen Helfer nur mit Uhrzeit verwenden.",
+      "no_morning_trigger": "Das Öffnen am Morgen ist aktiv, aber kein Auslöser gewählt. Bitte mindestens einen Auslöser festlegen.",
+      "helper_off_needs_helper": "Auf der Seite „Abend: Schließen“ ist kein Nachtmodus-Helfer gewählt. Dort einen wählen oder diese Option abschalten.",
+      "limit_needs_sunrise": "„Frühestens um“ wirkt nur mit „Bei Sonnenaufgang“. Auslöser einschalten oder Uhrzeit leeren.",
+      "vent_below_close": "Die Lüftungsposition darf nicht unter der Position für geschlossen liegen.",
+      "open_not_above_close": "Die Position für geöffnet muss über der Position für geschlossen liegen.",
+      "open_below_vent": "Die Position für geöffnet darf nicht unter der Lüftungsposition liegen.",
+      "no_mobile_app": "Es ist keine Companion App verbunden. Meldung auf 0 setzen oder zuerst die App verbinden.",
       "notify_targets_required": "Bitte mindestens ein Gerät für die Fenster-offen-Meldung wählen.",
       "notify_minutes_required": "Geräte sind gewählt, aber die Meldung ist aus. Bitte eine Zeit ab 1 Minute eintragen oder die Geräte entfernen.",
       "gnat_exclude_without_mode": "Ausnahmen wirken nur mit eingeschaltetem Mückenmodus. Modus einschalten oder Ausnahmen entfernen.",
-      "restore_without_follow": "Das Zeitfenster wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder 0 eintragen.",
-      "tilt_without_follow": "Diese Option wirkt nur mit 'Auf Fensteränderungen reagieren'. Option einschalten oder diese abschalten.",
+      "restore_without_follow": "Das Zeitfenster wirkt nur mit „Auf Fensteränderungen reagieren“. Option einschalten oder 0 eintragen.",
+      "tilt_without_follow": "Diese Option wirkt nur mit „Auf Fensteränderungen reagieren“. Option einschalten oder diese abschalten.",
       "wind_no_speed": "Diese Wetter-Entität liefert keine Windgeschwindigkeit. Bitte eine andere Quelle wählen.",
-      "wind_not_numeric": "Dieser Sensor liefert keinen Zahlenwert. Bitte einen Windgeschwindigkeits-Sensor wählen.",
-      "free_needs_workday": "Dieses Feld wirkt nur mit Arbeitstag-Sensor (Abschnitt 'Abend: Schließen'). Sensor wählen oder Feld leeren.",
-      "workday_needed_for_morning": "'Morgens öffnen' nutzt Zeiten für freie Tage. Arbeitstag-Sensor wählen oder dort die Frei-Felder leeren.",
+      "wind_not_numeric": "Dieser Sensor liefert keinen Zahlenwert. Bitte einen Sensor für Windgeschwindigkeit wählen.",
+      "free_needs_workday": "Dieses Feld wirkt nur mit Arbeitstag-Sensor (Seite „Abend: Schließen“). Sensor wählen oder Feld leeren.",
+      "workday_needed_for_morning": "Die Seite „Morgens: Öffnen“ nutzt Zeiten für freie Tage. Arbeitstag-Sensor wählen oder dort die Felder für freie Tage leeren.",
       "not_workday_sensor": "Das ist kein Sensor der Workday-Integration. Bitte den Arbeitstag-Sensor von Workday wählen.",
-      "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
-      "next_step_failed": "Der nächste Schritt „{step}“ konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert.",
       "section_errors": "Bitte die Eingaben prüfen: {details}",
-      "copy_source_missing": "Die gewählte Gruppe gibt es nicht mehr. Bitte eine andere wählen oder das Feld leeren."
+      "unknown": "Unerwarteter Fehler: {error}. Die Eingaben wurden nicht gespeichert. Details stehen im Protokoll.",
+      "next_step_failed": "Der nächste Schritt „{step}“ konnte nicht geöffnet werden: {error}. Deine Eingaben auf dieser Seite sind gespeichert."
     },
     "abort": {
       "form_build_failed": "Das Formular „{step}“ konnte nicht geöffnet werden: {error}. Bitte den Protokollauszug an den Entwickler senden.",
@@ -728,29 +745,6 @@
       "last_run": {
         "name": "Letzter Lauf"
       },
-      "pause_until": {
-        "name": "Pausiert bis"
-      },
-      "moves": {
-        "name": "Fahrten {cover}",
-        "state_attributes": {
-          "cover": {
-            "name": "Rollladen"
-          },
-          "today": {
-            "name": "Heute"
-          },
-          "manual_total": {
-            "name": "Von Hand gesamt"
-          },
-          "manual_today": {
-            "name": "Von Hand heute"
-          },
-          "manual_override_until": {
-            "name": "Handbetrieb bis"
-          }
-        }
-      },
       "next_close": {
         "name": "Nächstes Schließen",
         "state_attributes": {
@@ -806,13 +800,36 @@
             "name": "Zusätzliche, nicht planbare Auslöser"
           }
         }
+      },
+      "pause_until": {
+        "name": "Pausiert bis"
+      },
+      "moves": {
+        "name": "Fahrten {cover}",
+        "state_attributes": {
+          "cover": {
+            "name": "Rollladen"
+          },
+          "today": {
+            "name": "Heute"
+          },
+          "manual_total": {
+            "name": "Von Hand gesamt"
+          },
+          "manual_today": {
+            "name": "Von Hand heute"
+          },
+          "manual_override_until": {
+            "name": "Handbetrieb bis"
+          }
+        }
       }
     }
   },
   "services": {
     "pause": {
       "name": "Pausieren",
-      "description": "Pausiert eine Rollladengruppe oder über die Zentrale Steuerung alle Gruppen für eine Dauer. Danach läuft alles von selbst weiter. Sturmschutz und Buttons wirken weiter.",
+      "description": "Pausiert eine Rollladengruppe für eine Dauer, angewendet auf die Zentrale Steuerung alle Gruppen. Danach läuft alles von selbst weiter. Sturmschutz und Buttons wirken weiter.",
       "fields": {
         "config_entry_id": {
           "name": "Eintrag",
@@ -846,7 +863,7 @@
   "issues": {
     "missing_entities": {
       "title": "Extended ShutterControl: Entitäten fehlen",
-      "description": "In „{name}“ sind diese Entitäten nicht mehr vorhanden: {entities}. Sie werden übersprungen. Öffne die Optionen der Integration, Abschnitt 'Rollläden und Fenster', und wähle sie neu aus."
+      "description": "In „{name}“ sind diese Entitäten nicht mehr vorhanden: {entities}. Sie werden übersprungen. Öffne über das Zahnrad der Gruppe die Seite „Rollläden und Fenster“ und wähle sie neu aus."
     },
     "contact_unavailable": {
       "title": "Extended ShutterControl: Fensterkontakt ohne Auskunft",

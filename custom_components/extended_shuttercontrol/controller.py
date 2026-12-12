@@ -178,7 +178,9 @@ class ShutterController:
         self._pause_unsub: CALLBACK_TYPE | None = None
         self._was_paused = False
         # Handbetrieb: eigene Befehle erkennen, Sperre je Rollladen, Zaehler
-        self._contexts: deque[str] = deque(maxlen=200)
+        # Kontexte eigener Fahrbefehle, gemeinsam fuer alle Gruppen: Fahrten einer anderen Gruppe sind
+        # kein Handbetrieb (falls ein Rollladen aus aelteren Einstellungen in zwei Gruppen steht).
+        self._contexts: deque[str] = hass.data.setdefault(DOMAIN, {}).setdefault("contexts", deque(maxlen=500))
         self._expect: dict[str, tuple[int, datetime]] = {}
         self._manual: dict[str, datetime] = {}
         self._manual_unsub: CALLBACK_TYPE | None = None
