@@ -21,12 +21,26 @@ Herausgeber: **DS16Labs**. Version **1.4.0**. Benötigt Home Assistant 2025.3 od
 
 ## Konzept
 
-**Ein Eintrag pro Fenster oder Raum.** Im ersten Schritt wählst du Name, Rollläden und Fensterkontakte
-(einzelne Sensoren oder eine Kontakt-Gruppe). Alle drei Angaben sind Pflicht. Alle weiteren Einstellungen
-gelten für diese Rollläden. Für weitere Fenster legst du weitere Einträge an.
+Beim Hinzufügen wählst du zwischen zwei Eintragsarten:
 
-Jede Eingabe wird beim Absenden geprüft. Fehler erscheinen direkt am betroffenen Feld und nennen, was zu tun ist.
-Ein ausgefülltes Feld, das in der gewählten Kombination nichts bewirken würde, wird ebenfalls gemeldet.
+| Eintragsart | Zweck |
+| --- | --- |
+| Rollladengruppe | Ein Eintrag pro Fenster oder Raum: Rollläden, Fensterkontakte und alle Regeln |
+| Zentrale Steuerung | Einmalig: Automatik, Urlaubsmodus und Pause für alle Gruppen, Buttons „Alle schließen“ und „Alle öffnen“ |
+
+**Rollladengruppe.** Im ersten Schritt wählst du Name, Rollläden und Fensterkontakte (einzelne Sensoren oder
+eine Kontakt-Gruppe). Alle drei Angaben sind Pflicht. Mit „Einstellungen übernehmen von“ kopierst du alle
+Regeln einer bestehenden Gruppe, außer Name, Rollläden, Fensterkontakten und Positionen je Rollladen. Auf den
+folgenden Seiten passt du sie bei Bedarf an.
+
+Die Seiten „Abend: Schließen“, „Morgens öffnen“ und „Positionen und Fenster“ sind in Abschnitte gegliedert,
+z. B. „Auslöser: Uhrzeit“, „Auslöser: Zeitplan und Helfer“, „Auslöser: Sonne“, „Auslöser: Helligkeit“ und
+„Zeitgrenzen“.
+
+Jede Eingabe wird beim Absenden geprüft. Fehler nennen, was zu tun ist. Fehler in Feldern eines Abschnitts
+erscheinen gesammelt oben im Formular, jeweils mit Abschnitt und Feld, z. B. „Auslöser: Helligkeit ›
+Helligkeitssensor: …“. Ein ausgefülltes Feld, das in der gewählten Kombination nichts bewirken würde, wird
+ebenfalls gemeldet.
 
 Ab Schritt 2 gibt es unten den Schalter "Zurück zum vorherigen Schritt": aktivieren und absenden. Die Eingaben
 der aktuellen Seite bleiben erhalten. Später änderst du die Einstellungen abschnittsweise über das Zahnrad
@@ -66,6 +80,8 @@ gelten an freien Tagen eigene Zeiten. Wochenenden und Feiertage werden gleich be
 
 ### Positionen und Fenster
 - Positionen für geschlossen, Lüftung und geöffnet sind einstellbar (0 % = zu, 100 % = offen).
+- Positionen je Rollladen: Über das Zahnrad, „Positionen je Rollladen“, bekommt ein einzelner Rollladen eigene
+  Werte. Leere Felder übernehmen den Wert der Gruppe, alle Felder leeren entfernt die Abweichung.
 - Fenster gekippt: Lüftungsposition. Fenster offen: nachts Lüftungsposition, tagsüber ganz auf.
   Für einfache Kontakte (nur offen/zu) gibt es die Option "Offenes Fenster wie gekippt behandeln".
 - Nach dem Schließen des Fensters fährt der Rollladen zurück, optional nur innerhalb einer Zeitspanne.
@@ -88,11 +104,32 @@ Schalter "Aussperrsicherung", standardmäßig an. Die Wartezeit stellst du unter
 - Ausschalten während des Wartens löst keine sofortige Fahrt aus. Die Rollläden schließen dann ohne
   Wartezeit, sobald das Fenster zu ist.
 
+### Handbetrieb
+Fährt jemand einen Rollladen per Taster, App oder eine andere Automation, erkennt die Integration das und lässt
+ihn für die eingestellte Dauer in Ruhe („Handbetrieb respektieren“ unter „Positionen und Fenster“, Abschnitt
+„Schutz“). Standard ist 0 = aus.
+- Gilt für Abend- und Morgenlauf, Fensterlogik, Zurückfahren und Aussperrsicherung.
+- Die Buttons „Jetzt schließen“, „Jetzt öffnen“, „Alle …“ und der Button in der Fenster-offen-Meldung heben den
+  Handbetrieb auf. Der Sturmschutz fährt immer.
+- Nach Ablauf wird nichts nachgeholt. Die Automatik greift wieder beim nächsten Auslöser.
+- Während eine eigene Fahrt läuft (bis zum Ziel, höchstens 3 Minuten), gelten Positionsänderungen als eigene
+  Fahrt. Ein Eingriff in diesem Zeitraum wird deshalb nicht erkannt.
+
 ### Anwesenheit, Pause und Sturm
 - Urlaubsmodus (Schalter oder automatisch bei Abwesenheit): zufällig verzögerter Start zur
   Anwesenheitssimulation, gekippte Fenster zählen als geschlossen.
 - Pause: ein oder mehrere `input_boolean`-Helfer, wahlweise pausiert "AN" oder "AUS". Bei mehreren müssen alle
   im Pausier-Zustand sein. Endet die Pause, wird ein inzwischen aktiver Nachtmodus nachgeholt.
+- Pause mit Dauer: Aktion `extended_shuttercontrol.pause` mit Eintrag und Dauer, vorzeitig beenden mit
+  `extended_shuttercontrol.resume`. Auf die Zentrale Steuerung angewendet, pausiert sie alle Gruppen. Der Sensor
+  „Pausiert bis“ zeigt das Ende.
+
+```yaml
+action: extended_shuttercontrol.pause
+data:
+  config_entry_id: 01JXXXXXXXXXXXXXXXXXXXXXXX
+  duration: "03:00:00"
+```
 - Sturmschutz: Windsensor oder Wetter-Entität mit Schwelle. Bei Überschreitung fahren die Rollläden hoch
   oder, im Panzer-Modus, herunter. Der Sturmschutz hat Vorrang vor allem anderen.
 
@@ -104,6 +141,18 @@ als offen. Mit Aussperrsicherung bleiben die Rollläden dann oben, ohne sie fahr
 Lüftungsposition. Der Ausfall selbst bewegt keinen Rollladen. Hält er länger als 2 Minuten an, erscheint unter
 Einstellungen, Reparaturen ein Hinweis mit dem Namen des Kontakts. Ist der Kontakt wieder erreichbar,
 verschwindet der Hinweis und wartende Rollläden schließen wie gewohnt.
+
+### Zentrale Steuerung
+Einmalig als eigene Eintragsart. Ihre Schalter wirken auf alle Gruppen:
+
+| Schalter | Wirkung auf jede Gruppe |
+| --- | --- |
+| „Automatik aller Gruppen“ | aus = alle Gruppen inaktiv, egal wie ihr eigener Schalter steht |
+| „Urlaubsmodus aller Gruppen“ | an = Urlaubsregeln in allen Gruppen |
+| „Pause aller Gruppen“ | an = alle Gruppen pausiert |
+
+Die eigenen Schalter der Gruppen bleiben unverändert. Wird die Zentrale gelöscht, arbeiten die Gruppen
+wieder allein.
 
 ### Logbuch und Testmodus
 - Jeder Vorgang erscheint im Logbuch beim Status-Sensor der Gruppe, mit Grund und Zielposition, z. B.
@@ -124,7 +173,12 @@ verschwindet der Hinweis und wartende Rollläden schließen wie gewohnt.
 | Button "Jetzt schließen" / "Jetzt öffnen" | Sofortiger Lauf, unabhängig von Automatik und Pause, nie gegen den Sturmschutz |
 | Sensor "Status" | Aus, Bereit, Wartet, Fährt, Pausiert, Sturmschutz, Wartet auf Fenster |
 | Sensor "Nächstes Schließen" / "Nächstes Öffnen" | Zeitpunkt des nächsten planbaren Auslösers, mit Auslöser als Attribut |
+| Sensor "Pausiert bis" | Ende einer Pause mit Dauer (eigene oder die der Zentrale) |
+| Sensor "Fahrten …" je Rollladen | Diagnose: Fahrten der Integration gesamt, Attribute für heute und für Fahrten von Hand |
 | Sensor "Letzter Lauf" | Diagnose |
+
+Zentrale Steuerung: Schalter „Automatik aller Gruppen“, „Urlaubsmodus aller Gruppen“, „Pause aller Gruppen“,
+Buttons „Alle schließen“, „Alle öffnen“, Sensor „Pausiert bis“.
 
 Die Schalter behalten ihren Zustand über Neustarts. Nachtmodus-Helfer und Helligkeit sind nicht planbar.
 Sie stehen bei den Zeit-Sensoren im Attribut "Zusätzliche, nicht planbare Auslöser" und können früher auslösen.
@@ -164,6 +218,17 @@ mode: single
   Diagnose-Datei und Protokollauszug (Filter `extended_shuttercontrol`).
 
 ## Änderungen
+
+**1.5.0**
+- Neu: Formulare in Abschnitte gegliedert. Die Auslöser für Abend und Morgen sind nach Art getrennt
+  (Uhrzeit, Zeitplan und Helfer, Sonne, Helligkeit, Zeitgrenzen).
+- Neu: Handbetrieb wird erkannt. Von Hand gefahrene Rollläden bleiben für eine einstellbare Dauer unberührt.
+- Neu: Pause mit Dauer über die Aktionen `pause` und `resume`, Sensor „Pausiert bis“.
+- Neu: Fahrtenzähler je Rollladen.
+- Neu: Positionen je Rollladen, abweichend von der Gruppe.
+- Neu: Eintragsart „Zentrale Steuerung“ für Automatik, Urlaub und Pause aller Gruppen sowie „Alle schließen“
+  und „Alle öffnen“.
+- Neu: „Einstellungen übernehmen von“ beim Anlegen einer Gruppe.
 
 **1.4.0**
 - Neu: Logbuch-Einträge für jeden Vorgang, mit Grund und Zielposition.

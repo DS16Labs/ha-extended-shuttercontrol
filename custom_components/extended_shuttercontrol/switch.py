@@ -1,4 +1,4 @@
-"""Schalter: Automatik, Urlaubsmodus und Aussperrsicherung."""
+"""Schalter: Automatik, Urlaubsmodus, Aussperrsicherung, Testmodus und die Schalter der Zentrale."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import ShutterConfigEntry
+from .central import CentralController
 from .controller import ShutterController
 from .entity import ShutterEntity
 
@@ -23,8 +24,8 @@ class ShutterSwitchDescription(SwitchEntityDescription):
     """Beschreibung eines Schalters mit Lese- und Schreibfunktion."""
 
     default: bool
-    value_fn: Callable[[ShutterController], bool]
-    set_fn: Callable[[ShutterController, bool], None]
+    value_fn: Callable[[Any], bool]
+    set_fn: Callable[[Any, bool], None]
 
 
 SWITCHES: tuple[ShutterSwitchDescription, ...] = (
@@ -60,10 +61,37 @@ SWITCHES: tuple[ShutterSwitchDescription, ...] = (
 )
 
 
+CENTRAL_SWITCHES: tuple[ShutterSwitchDescription, ...] = (
+    ShutterSwitchDescription(
+        key="all_enabled",
+        translation_key="all_enabled",
+        default=True,
+        value_fn=lambda c: c.enabled,
+        set_fn=lambda c, v: c.async_set_enabled(v),
+    ),
+    ShutterSwitchDescription(
+        key="all_vacation",
+        translation_key="all_vacation",
+        default=False,
+        value_fn=lambda c: c.vacation,
+        set_fn=lambda c, v: c.async_set_vacation(v),
+    ),
+    ShutterSwitchDescription(
+        key="all_pause",
+        translation_key="all_pause",
+        default=False,
+        value_fn=lambda c: c.pause_switch,
+        set_fn=lambda c, v: c.async_set_pause(v),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: ShutterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    async_add_entities(ShutterSwitch(entry.runtime_data, description) for description in SWITCHES)
+    controller = entry.runtime_data
+    descriptions = CENTRAL_SWITCHES if isinstance(controller, CentralController) else SWITCHES
+    async_add_entities(ShutterSwitch(controller, description) for description in descriptions)
 
 
 class ShutterSwitch(ShutterEntity, SwitchEntity, RestoreEntity):
@@ -71,7 +99,7 @@ class ShutterSwitch(ShutterEntity, SwitchEntity, RestoreEntity):
 
     entity_description: ShutterSwitchDescription
 
-    def __init__(self, controller: ShutterController, description: ShutterSwitchDescription) -> None:
+    def __init__(self, controller: ShutterController | CentralController, description: ShutterSwitchDescription) -> None:
         super().__init__(controller, description.key)
         self.entity_description = description
 

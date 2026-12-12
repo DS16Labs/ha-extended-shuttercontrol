@@ -18,6 +18,18 @@
         "state": {
           "off": "mdi:test-tube-off"
         }
+      },
+      "all_enabled": {
+        "default": "mdi:window-shutter-auto"
+      },
+      "all_vacation": {
+        "default": "mdi:palm-tree"
+      },
+      "all_pause": {
+        "default": "mdi:pause-circle",
+        "state": {
+          "off": "mdi:play-circle-outline"
+        }
       }
     },
     "button": {
@@ -25,6 +37,12 @@
         "default": "mdi:window-shutter"
       },
       "open_now": {
+        "default": "mdi:window-shutter-open"
+      },
+      "close_all": {
+        "default": "mdi:window-shutter"
+      },
+      "open_all": {
         "default": "mdi:window-shutter-open"
       }
     },
@@ -48,7 +66,21 @@
       },
       "next_open": {
         "default": "mdi:arrow-expand-up"
+      },
+      "pause_until": {
+        "default": "mdi:timer-pause-outline"
+      },
+      "moves": {
+        "default": "mdi:counter"
       }
+    }
+  },
+  "services": {
+    "pause": {
+      "service": "mdi:pause"
+    },
+    "resume": {
+      "service": "mdi:play"
     }
   }
 }

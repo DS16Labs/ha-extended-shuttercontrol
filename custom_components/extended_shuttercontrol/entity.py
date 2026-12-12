@@ -1,11 +1,12 @@
 """Gemeinsame Basisklasse der Entitaeten."""
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN, PUBLISHER, VERSION
-from .controller import ShutterController
 
 
 class ShutterEntity(Entity):
@@ -14,7 +15,7 @@ class ShutterEntity(Entity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
-    def __init__(self, controller: ShutterController, key: str) -> None:
+    def __init__(self, controller: Any, key: str) -> None:
         self.controller = controller
         self._attr_translation_key = key
         self._attr_unique_id = f"{controller.entry.entry_id}_{key}"

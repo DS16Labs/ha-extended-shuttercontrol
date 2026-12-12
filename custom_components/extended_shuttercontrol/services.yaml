@@ -1,0 +1,19 @@
+pause:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: extended_shuttercontrol
+    duration:
+      required: true
+      example: "02:00:00"
+      selector:
+        duration:
+resume:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: extended_shuttercontrol

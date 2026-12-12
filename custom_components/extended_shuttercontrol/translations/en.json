@@ -2,62 +2,122 @@
   "config": {
     "step": {
       "user": {
+        "title": "Extended ShutterControl",
+        "description": "What do you want to set up? A shutter group controls shutters together with their window contacts. Central control switches automation, vacation and pause for all groups at once and exists only once.",
+        "menu_options": {
+          "group": "Shutter group",
+          "central": "Central control"
+        }
+      },
+      "group": {
         "title": "Shutters and windows",
-        "description": "All fields on this page are required: name, at least one shutter and at least one window contact (or a contact group).",
+        "description": "Name, at least one shutter and at least one window contact (or a contact group) are required.",
         "data": {
           "name": "Name",
           "covers": "Shutters",
-          "window_sensors": "Window contacts or contact group"
+          "window_sensors": "Window contacts or contact group",
+          "copy_from": "Copy settings from"
         },
         "data_description": {
           "covers": "All shutters these settings apply to. Add more entries for other windows.",
-          "window_sensors": "Required. Binary sensors (on = open), three-state sensors (open, tilted, closed) or a group."
+          "window_sensors": "Required. Binary sensors (on = open), three-state sensors (open, tilted, closed) or a group.",
+          "copy_from": "Optional. Copies all settings of the selected group except name, shutters, window contacts and per-shutter positions. You can adjust them on the next pages."
         }
       },
       "evening": {
         "title": "Evening: closing",
         "description": "When should the shutters close in the evening? With a workday sensor you can set separate times for evenings before weekend days and holidays. Triggers can be combined. Sun and illuminance run at most once per evening.",
         "data": {
-          "workday_sensor": "Workday sensor",
-          "evening_time": "At a fixed time",
-          "evening_time_free": "At a fixed time before free days",
-          "evening_time_helper": "Trigger time from helper",
-          "evening_time_helper_free": "Time helper before free days",
-          "evening_schedule": "Schedule",
-          "evening_helper": "Night mode helper or switch",
-          "trigger_sunset": "At sunset",
-          "sunset_offset": "Sunset offset (minutes)",
-          "trigger_elevation": "At sun elevation",
-          "elevation": "Sun elevation (degrees)",
-          "trigger_lux": "On darkness (illuminance)",
-          "lux_entity": "Illuminance sensor",
-          "lux_threshold": "Threshold (lx)",
-          "earliest": "Not before",
-          "earliest_free": "Not before (before free days)",
-          "latest": "Not after",
-          "latest_free": "Not after (before free days)",
           "go_back": "Back to previous step"
         },
         "data_description": {
-          "workday_sensor": "Optional. Sensor of the Workday integration: on = workday, off = weekend or holiday. Free days then use their own times. In the evening the next day counts (free-day times before a free day, e.g. on Fridays), in the morning the day itself. Also used for 'Morning opening'. Without information from the sensor the workday time applies.",
-          "evening_time": "Closes daily at this time. Leave empty to disable.",
-          "evening_time_free": "Only with a workday sensor. Replaces the fixed time on evenings before a weekend day or holiday. Empty = no fixed time on those evenings.",
-          "evening_time_helper": "Time helper (input_datetime, time only). Closes when the helper's time is reached.",
-          "evening_time_helper_free": "Only with a workday sensor. Time helper (time only) for evenings before a weekend day or holiday. Empty = no helper on those evenings.",
-          "evening_schedule": "Closes when the schedule turns on.",
-          "evening_helper": "Closes when the entity turns on. Also used for 'Open when night mode helper turns off'.",
-          "trigger_sunset": "Closes at sunset plus offset.",
-          "sunset_offset": "Negative = before, positive = after. Only used with 'At sunset'.",
-          "trigger_elevation": "Fires in the evening when the sun drops below the elevation.",
-          "elevation": "Example: -6° = end of civil twilight. Only used with 'At sun elevation'.",
-          "trigger_lux": "Fires in the evening when illuminance drops below the threshold.",
-          "lux_entity": "Required if the illuminance trigger is on. Only select it together with that trigger.",
-          "lux_threshold": "Only used with 'On darkness (illuminance)'.",
-          "earliest": "Only with sunset, elevation or illuminance. Earlier triggers are postponed to this time.",
-          "earliest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not before' on evenings before a free day. Empty = no lower limit then.",
-          "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet.",
-          "latest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not after' on evenings before a free day. Empty = no fallback then.",
           "go_back": "Enable and submit to go back. Entries on this page are kept."
+        },
+        "sections": {
+          "day_type": {
+            "name": "Day type",
+            "description": "Optional. Distinguishes workdays from weekend days and holidays.",
+            "data": {
+              "workday_sensor": "Workday sensor"
+            },
+            "data_description": {
+              "workday_sensor": "Optional. Sensor of the Workday integration: on = workday, off = weekend or holiday. Free days then use their own times. In the evening the next day counts (free-day times before a free day, e.g. on Fridays), in the morning the day itself. Also used for 'Morning opening'. Without information from the sensor the workday time applies."
+            }
+          },
+          "time_triggers": {
+            "name": "Trigger: time",
+            "description": "Fixed times or time helpers.",
+            "data": {
+              "evening_time": "At a fixed time",
+              "evening_time_free": "At a fixed time before free days",
+              "evening_time_helper": "Trigger time from helper",
+              "evening_time_helper_free": "Time helper before free days"
+            },
+            "data_description": {
+              "evening_time": "Closes daily at this time. Leave empty to disable.",
+              "evening_time_free": "Only with a workday sensor. Replaces the fixed time on evenings before a weekend day or holiday. Empty = no fixed time on those evenings.",
+              "evening_time_helper": "Time helper (input_datetime, time only). Closes when the helper's time is reached.",
+              "evening_time_helper_free": "Only with a workday sensor. Time helper (time only) for evenings before a weekend day or holiday. Empty = no helper on those evenings."
+            }
+          },
+          "helper_triggers": {
+            "name": "Trigger: schedule and helper",
+            "description": "Closes when the schedule or the helper turns on.",
+            "data": {
+              "evening_schedule": "Schedule",
+              "evening_helper": "Night mode helper or switch"
+            },
+            "data_description": {
+              "evening_schedule": "Closes when the schedule turns on.",
+              "evening_helper": "Closes when the entity turns on. Also used for 'Open when night mode helper turns off'."
+            }
+          },
+          "sun_triggers": {
+            "name": "Trigger: sun",
+            "description": "Sunset or sun elevation. Runs at most once per evening.",
+            "data": {
+              "trigger_sunset": "At sunset",
+              "sunset_offset": "Sunset offset (minutes)",
+              "trigger_elevation": "At sun elevation",
+              "elevation": "Sun elevation (degrees)"
+            },
+            "data_description": {
+              "trigger_sunset": "Closes at sunset plus offset.",
+              "sunset_offset": "Negative = before, positive = after. Only used with 'At sunset'.",
+              "trigger_elevation": "Fires in the evening when the sun drops below the elevation.",
+              "elevation": "Example: -6° = end of civil twilight. Only used with 'At sun elevation'."
+            }
+          },
+          "lux_triggers": {
+            "name": "Trigger: illuminance",
+            "description": "Closes on darkness. Runs at most once per evening.",
+            "data": {
+              "trigger_lux": "On darkness (illuminance)",
+              "lux_entity": "Illuminance sensor",
+              "lux_threshold": "Threshold (lx)"
+            },
+            "data_description": {
+              "trigger_lux": "Fires in the evening when illuminance drops below the threshold.",
+              "lux_entity": "Required if the illuminance trigger is on. Only select it together with that trigger.",
+              "lux_threshold": "Only used with 'On darkness (illuminance)'."
+            }
+          },
+          "limits": {
+            "name": "Time limits for sun and illuminance",
+            "description": "Not before and not after, per day type.",
+            "data": {
+              "earliest": "Not before",
+              "earliest_free": "Not before (before free days)",
+              "latest": "Not after",
+              "latest_free": "Not after (before free days)"
+            },
+            "data_description": {
+              "earliest": "Only with sunset, elevation or illuminance. Earlier triggers are postponed to this time.",
+              "earliest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not before' on evenings before a free day. Empty = no lower limit then.",
+              "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet.",
+              "latest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not after' on evenings before a free day. Empty = no fallback then."
+            }
+          }
         }
       },
       "morning": {
@@ -65,65 +125,139 @@
         "description": "Optional morning opening. If a workday sensor is selected in 'Evening: closing', the free-day fields apply on weekend days and holidays. Set the position in 'Positions and windows'.",
         "data": {
           "morning_enabled": "Enable morning opening",
-          "morning_time": "At a fixed time",
-          "morning_time_free": "At a fixed time on free days",
-          "morning_time_helper": "Trigger time from helper",
-          "morning_time_helper_free": "Time helper on free days",
-          "morning_schedule": "Schedule (opens when it ends)",
-          "morning_helper_off": "Open when night mode helper turns off",
-          "morning_sunrise": "At sunrise",
-          "sunrise_offset": "Sunrise offset (minutes)",
-          "morning_earliest": "Not before (sunrise)",
-          "morning_earliest_free": "Not before on free days (sunrise)",
-          "morning_only_if_closed": "Only open if closed",
           "go_back": "Back to previous step"
         },
         "data_description": {
           "morning_enabled": "Without this switch the morning triggers are ignored.",
-          "morning_time": "Opens daily at this time.",
-          "morning_time_free": "Only with a workday sensor (section 'Evening: closing'). Replaces the fixed time on weekend days and holidays. Empty = no fixed time on those days.",
-          "morning_time_helper": "Time helper (input_datetime, time only). Opens at the helper's time.",
-          "morning_time_helper_free": "Only with a workday sensor. Time helper (time only) for weekend days and holidays. Empty = no helper on those days.",
-          "morning_schedule": "Opens when the schedule turns off.",
-          "morning_helper_off": "Opens when the night mode helper from 'Evening: closing' turns off. A helper must be selected there.",
-          "morning_sunrise": "Opens at sunrise plus offset.",
-          "sunrise_offset": "Negative = before, positive = after. Only used with 'At sunrise'.",
-          "morning_earliest": "Only with 'At sunrise'. An earlier sunrise is postponed to this time.",
-          "morning_earliest_free": "Only with a workday sensor and 'At sunrise'. Replaces 'Not before' on weekend days and holidays. Empty = no lower limit then.",
-          "morning_only_if_closed": "Shutters you opened by hand beyond the vent position are left alone.",
           "go_back": "Enable and submit to go back. Entries on this page are kept."
+        },
+        "sections": {
+          "time_triggers": {
+            "name": "Trigger: time",
+            "description": "Fixed times or time helpers.",
+            "data": {
+              "morning_time": "At a fixed time",
+              "morning_time_free": "At a fixed time on free days",
+              "morning_time_helper": "Trigger time from helper",
+              "morning_time_helper_free": "Time helper on free days"
+            },
+            "data_description": {
+              "morning_time": "Opens daily at this time.",
+              "morning_time_free": "Only with a workday sensor (section 'Evening: closing'). Replaces the fixed time on weekend days and holidays. Empty = no fixed time on those days.",
+              "morning_time_helper": "Time helper (input_datetime, time only). Opens at the helper's time.",
+              "morning_time_helper_free": "Only with a workday sensor. Time helper (time only) for weekend days and holidays. Empty = no helper on those days."
+            }
+          },
+          "helper_triggers": {
+            "name": "Trigger: schedule and helper",
+            "description": "Opens when the schedule ends or the night mode helper turns off.",
+            "data": {
+              "morning_schedule": "Schedule (opens when it ends)",
+              "morning_helper_off": "Open when night mode helper turns off"
+            },
+            "data_description": {
+              "morning_schedule": "Opens when the schedule turns off.",
+              "morning_helper_off": "Opens when the night mode helper from 'Evening: closing' turns off. A helper must be selected there."
+            }
+          },
+          "sun_triggers": {
+            "name": "Trigger: sun",
+            "description": "Sunrise with offset and lower limit.",
+            "data": {
+              "morning_sunrise": "At sunrise",
+              "sunrise_offset": "Sunrise offset (minutes)",
+              "morning_earliest": "Not before (sunrise)",
+              "morning_earliest_free": "Not before on free days (sunrise)"
+            },
+            "data_description": {
+              "morning_sunrise": "Opens at sunrise plus offset.",
+              "sunrise_offset": "Negative = before, positive = after. Only used with 'At sunrise'.",
+              "morning_earliest": "Only with 'At sunrise'. An earlier sunrise is postponed to this time.",
+              "morning_earliest_free": "Only with a workday sensor and 'At sunrise'. Replaces 'Not before' on weekend days and holidays. Empty = no lower limit then."
+            }
+          },
+          "opening": {
+            "name": "Condition",
+            "data": {
+              "morning_only_if_closed": "Only open if closed"
+            },
+            "data_description": {
+              "morning_only_if_closed": "Shutters you opened by hand beyond the vent position are left alone."
+            }
+          }
         }
       },
       "behavior": {
         "title": "Positions and windows",
         "description": "Positions, window logic, lockout protection, gnat mode and window-open notification.",
         "data": {
-          "close_position": "Closed position (%)",
-          "vent_position": "Vent position (%)",
-          "open_position": "Open position (%)",
-          "window_follow": "React to window changes",
-          "open_as_tilt": "Treat open as tilted",
-          "restore_minutes": "Restore only within (minutes)",
-          "lockout_delay": "Lockout protection: delay after closing (seconds)",
-          "gnat_mode": "Gnat mode",
-          "gnat_exclude": "Gnat mode exceptions",
-          "notify_minutes": "Window open notification after (minutes)",
-          "notify_targets": "Companion app devices",
           "go_back": "Back to previous step"
         },
         "data_description": {
-          "close_position": "0 = fully closed.",
-          "vent_position": "Position when the window is open or tilted.",
-          "open_position": "Target for morning opening and storm protection.",
-          "window_follow": "Window opens: shutter moves to vent position. Window closes: shutter moves back.",
-          "open_as_tilt": "Only with 'React to window changes'. By day the shutter otherwise opens fully when the window is fully open. At night the vent position always applies.",
-          "restore_minutes": "Only with 'React to window changes' and only by day (at night it always closes). 0 = unlimited.",
-          "lockout_delay": "Only used while the 'Lockout protection' switch is on. If a door or window is fully open, closing waits until it is shut and then this long. Also applies to moving back after ventilating. 0 = right after closing.",
-          "gnat_mode": "Turns off lights in the same area when a window opens after sunset. The area comes from the window contact.",
-          "gnat_exclude": "Only with gnat mode on. These lights stay on.",
-          "notify_minutes": "Phone notification when a window stays open that long. 0 = off. From 1 minute at least one device must be selected.",
-          "notify_targets": "The notification has a 'Close shutter' button and disappears when the window closes.",
           "go_back": "Enable and submit to go back. Entries on this page are kept."
+        },
+        "sections": {
+          "positions": {
+            "name": "Positions",
+            "description": "Apply to all shutters of the group. Per-shutter deviations are set in the options under 'Positions per shutter'.",
+            "data": {
+              "close_position": "Closed position (%)",
+              "vent_position": "Vent position (%)",
+              "open_position": "Open position (%)"
+            },
+            "data_description": {
+              "close_position": "0 = fully closed.",
+              "vent_position": "Position when the window is open or tilted.",
+              "open_position": "Target for morning opening and storm protection."
+            }
+          },
+          "window": {
+            "name": "Window logic",
+            "data": {
+              "window_follow": "React to window changes",
+              "open_as_tilt": "Treat open as tilted",
+              "restore_minutes": "Restore only within (minutes)"
+            },
+            "data_description": {
+              "window_follow": "Window opens: shutter moves to vent position. Window closes: shutter moves back.",
+              "open_as_tilt": "Only with 'React to window changes'. By day the shutter otherwise opens fully when the window is fully open. At night the vent position always applies.",
+              "restore_minutes": "Only with 'React to window changes' and only by day (at night it always closes). 0 = unlimited."
+            }
+          },
+          "protection": {
+            "name": "Protection",
+            "description": "Lockout protection and manual operation.",
+            "data": {
+              "lockout_delay": "Lockout protection: delay after closing (seconds)",
+              "manual_minutes": "Respect manual operation (minutes)"
+            },
+            "data_description": {
+              "lockout_delay": "Only used while the 'Lockout protection' switch is on. If a door or window is fully open, closing waits until it is shut and then this long. Also applies to moving back after ventilating. 0 = right after closing.",
+              "manual_minutes": "If someone moves a shutter by hand or another automation does, the integration leaves it alone this long. Buttons and storm protection still work. 0 = off."
+            }
+          },
+          "gnat": {
+            "name": "Gnat mode",
+            "data": {
+              "gnat_mode": "Gnat mode",
+              "gnat_exclude": "Gnat mode exceptions"
+            },
+            "data_description": {
+              "gnat_mode": "Turns off lights in the same area when a window opens after sunset. The area comes from the window contact.",
+              "gnat_exclude": "Only with gnat mode on. These lights stay on."
+            }
+          },
+          "notify": {
+            "name": "Window open notification",
+            "data": {
+              "notify_minutes": "Window open notification after (minutes)",
+              "notify_targets": "Companion app devices"
+            },
+            "data_description": {
+              "notify_minutes": "Phone notification when a window stays open that long. 0 = off. From 1 minute at least one device must be selected.",
+              "notify_targets": "The notification has a 'Close shutter' button and disappears when the window closes."
+            }
+          }
         }
       },
       "extras": {
@@ -183,10 +317,14 @@
       "workday_needed_for_morning": "'Morning opening' uses times for free days. Select a workday sensor or clear the free-day fields there.",
       "not_workday_sensor": "This is not a sensor of the Workday integration. Please select the Workday sensor.",
       "unknown": "Unexpected error: {error}. Your input was not saved. Details are in the log.",
-      "next_step_failed": "The next step “{step}” could not be opened: {error}. Your input on this page is saved."
+      "next_step_failed": "The next step “{step}” could not be opened: {error}. Your input on this page is saved.",
+      "section_errors": "Please check your input: {details}",
+      "copy_source_missing": "The selected group no longer exists. Please select another one or clear the field."
     },
     "abort": {
-      "form_build_failed": "The form “{step}” could not be opened: {error}. Please send the log excerpt to the developer."
+      "form_build_failed": "The form “{step}” could not be opened: {error}. Please send the log excerpt to the developer.",
+      "central_exists": "Central control is already set up.",
+      "already_configured": "Central control is already set up."
     }
   },
   "options": {
@@ -198,6 +336,7 @@
           "evening": "Evening: closing",
           "morning": "Morning opening",
           "behavior": "Positions and windows",
+          "positions": "Positions per shutter",
           "extras": "Presence, pause and storm"
         }
       },
@@ -216,107 +355,223 @@
       "evening": {
         "title": "Evening: closing",
         "description": "When should the shutters close in the evening? With a workday sensor you can set separate times for evenings before weekend days and holidays. Triggers can be combined. Sun and illuminance run at most once per evening.",
-        "data": {
-          "workday_sensor": "Workday sensor",
-          "evening_time": "At a fixed time",
-          "evening_time_free": "At a fixed time before free days",
-          "evening_time_helper": "Trigger time from helper",
-          "evening_time_helper_free": "Time helper before free days",
-          "evening_schedule": "Schedule",
-          "evening_helper": "Night mode helper or switch",
-          "trigger_sunset": "At sunset",
-          "sunset_offset": "Sunset offset (minutes)",
-          "trigger_elevation": "At sun elevation",
-          "elevation": "Sun elevation (degrees)",
-          "trigger_lux": "On darkness (illuminance)",
-          "lux_entity": "Illuminance sensor",
-          "lux_threshold": "Threshold (lx)",
-          "earliest": "Not before",
-          "earliest_free": "Not before (before free days)",
-          "latest": "Not after",
-          "latest_free": "Not after (before free days)"
-        },
-        "data_description": {
-          "workday_sensor": "Optional. Sensor of the Workday integration: on = workday, off = weekend or holiday. Free days then use their own times. In the evening the next day counts (free-day times before a free day, e.g. on Fridays), in the morning the day itself. Also used for 'Morning opening'. Without information from the sensor the workday time applies.",
-          "evening_time": "Closes daily at this time. Leave empty to disable.",
-          "evening_time_free": "Only with a workday sensor. Replaces the fixed time on evenings before a weekend day or holiday. Empty = no fixed time on those evenings.",
-          "evening_time_helper": "Time helper (input_datetime, time only). Closes when the helper's time is reached.",
-          "evening_time_helper_free": "Only with a workday sensor. Time helper (time only) for evenings before a weekend day or holiday. Empty = no helper on those evenings.",
-          "evening_schedule": "Closes when the schedule turns on.",
-          "evening_helper": "Closes when the entity turns on. Also used for 'Open when night mode helper turns off'.",
-          "trigger_sunset": "Closes at sunset plus offset.",
-          "sunset_offset": "Negative = before, positive = after. Only used with 'At sunset'.",
-          "trigger_elevation": "Fires in the evening when the sun drops below the elevation.",
-          "elevation": "Example: -6° = end of civil twilight. Only used with 'At sun elevation'.",
-          "trigger_lux": "Fires in the evening when illuminance drops below the threshold.",
-          "lux_entity": "Required if the illuminance trigger is on. Only select it together with that trigger.",
-          "lux_threshold": "Only used with 'On darkness (illuminance)'.",
-          "earliest": "Only with sunset, elevation or illuminance. Earlier triggers are postponed to this time.",
-          "earliest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not before' on evenings before a free day. Empty = no lower limit then.",
-          "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet.",
-          "latest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not after' on evenings before a free day. Empty = no fallback then."
+        "sections": {
+          "day_type": {
+            "name": "Day type",
+            "description": "Optional. Distinguishes workdays from weekend days and holidays.",
+            "data": {
+              "workday_sensor": "Workday sensor"
+            },
+            "data_description": {
+              "workday_sensor": "Optional. Sensor of the Workday integration: on = workday, off = weekend or holiday. Free days then use their own times. In the evening the next day counts (free-day times before a free day, e.g. on Fridays), in the morning the day itself. Also used for 'Morning opening'. Without information from the sensor the workday time applies."
+            }
+          },
+          "time_triggers": {
+            "name": "Trigger: time",
+            "description": "Fixed times or time helpers.",
+            "data": {
+              "evening_time": "At a fixed time",
+              "evening_time_free": "At a fixed time before free days",
+              "evening_time_helper": "Trigger time from helper",
+              "evening_time_helper_free": "Time helper before free days"
+            },
+            "data_description": {
+              "evening_time": "Closes daily at this time. Leave empty to disable.",
+              "evening_time_free": "Only with a workday sensor. Replaces the fixed time on evenings before a weekend day or holiday. Empty = no fixed time on those evenings.",
+              "evening_time_helper": "Time helper (input_datetime, time only). Closes when the helper's time is reached.",
+              "evening_time_helper_free": "Only with a workday sensor. Time helper (time only) for evenings before a weekend day or holiday. Empty = no helper on those evenings."
+            }
+          },
+          "helper_triggers": {
+            "name": "Trigger: schedule and helper",
+            "description": "Closes when the schedule or the helper turns on.",
+            "data": {
+              "evening_schedule": "Schedule",
+              "evening_helper": "Night mode helper or switch"
+            },
+            "data_description": {
+              "evening_schedule": "Closes when the schedule turns on.",
+              "evening_helper": "Closes when the entity turns on. Also used for 'Open when night mode helper turns off'."
+            }
+          },
+          "sun_triggers": {
+            "name": "Trigger: sun",
+            "description": "Sunset or sun elevation. Runs at most once per evening.",
+            "data": {
+              "trigger_sunset": "At sunset",
+              "sunset_offset": "Sunset offset (minutes)",
+              "trigger_elevation": "At sun elevation",
+              "elevation": "Sun elevation (degrees)"
+            },
+            "data_description": {
+              "trigger_sunset": "Closes at sunset plus offset.",
+              "sunset_offset": "Negative = before, positive = after. Only used with 'At sunset'.",
+              "trigger_elevation": "Fires in the evening when the sun drops below the elevation.",
+              "elevation": "Example: -6° = end of civil twilight. Only used with 'At sun elevation'."
+            }
+          },
+          "lux_triggers": {
+            "name": "Trigger: illuminance",
+            "description": "Closes on darkness. Runs at most once per evening.",
+            "data": {
+              "trigger_lux": "On darkness (illuminance)",
+              "lux_entity": "Illuminance sensor",
+              "lux_threshold": "Threshold (lx)"
+            },
+            "data_description": {
+              "trigger_lux": "Fires in the evening when illuminance drops below the threshold.",
+              "lux_entity": "Required if the illuminance trigger is on. Only select it together with that trigger.",
+              "lux_threshold": "Only used with 'On darkness (illuminance)'."
+            }
+          },
+          "limits": {
+            "name": "Time limits for sun and illuminance",
+            "description": "Not before and not after, per day type.",
+            "data": {
+              "earliest": "Not before",
+              "earliest_free": "Not before (before free days)",
+              "latest": "Not after",
+              "latest_free": "Not after (before free days)"
+            },
+            "data_description": {
+              "earliest": "Only with sunset, elevation or illuminance. Earlier triggers are postponed to this time.",
+              "earliest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not before' on evenings before a free day. Empty = no lower limit then.",
+              "latest": "Only with sunset, elevation or illuminance. Closes at this time if those triggers have not fired yet.",
+              "latest_free": "Only with a workday sensor and a sun or illuminance trigger. Replaces 'Not after' on evenings before a free day. Empty = no fallback then."
+            }
+          }
         }
       },
       "morning": {
         "title": "Morning opening",
         "description": "Optional morning opening. If a workday sensor is selected in 'Evening: closing', the free-day fields apply on weekend days and holidays. Set the position in 'Positions and windows'.",
         "data": {
-          "morning_enabled": "Enable morning opening",
-          "morning_time": "At a fixed time",
-          "morning_time_free": "At a fixed time on free days",
-          "morning_time_helper": "Trigger time from helper",
-          "morning_time_helper_free": "Time helper on free days",
-          "morning_schedule": "Schedule (opens when it ends)",
-          "morning_helper_off": "Open when night mode helper turns off",
-          "morning_sunrise": "At sunrise",
-          "sunrise_offset": "Sunrise offset (minutes)",
-          "morning_earliest": "Not before (sunrise)",
-          "morning_earliest_free": "Not before on free days (sunrise)",
-          "morning_only_if_closed": "Only open if closed"
+          "morning_enabled": "Enable morning opening"
         },
         "data_description": {
-          "morning_enabled": "Without this switch the morning triggers are ignored.",
-          "morning_time": "Opens daily at this time.",
-          "morning_time_free": "Only with a workday sensor (section 'Evening: closing'). Replaces the fixed time on weekend days and holidays. Empty = no fixed time on those days.",
-          "morning_time_helper": "Time helper (input_datetime, time only). Opens at the helper's time.",
-          "morning_time_helper_free": "Only with a workday sensor. Time helper (time only) for weekend days and holidays. Empty = no helper on those days.",
-          "morning_schedule": "Opens when the schedule turns off.",
-          "morning_helper_off": "Opens when the night mode helper from 'Evening: closing' turns off. A helper must be selected there.",
-          "morning_sunrise": "Opens at sunrise plus offset.",
-          "sunrise_offset": "Negative = before, positive = after. Only used with 'At sunrise'.",
-          "morning_earliest": "Only with 'At sunrise'. An earlier sunrise is postponed to this time.",
-          "morning_earliest_free": "Only with a workday sensor and 'At sunrise'. Replaces 'Not before' on weekend days and holidays. Empty = no lower limit then.",
-          "morning_only_if_closed": "Shutters you opened by hand beyond the vent position are left alone."
+          "morning_enabled": "Without this switch the morning triggers are ignored."
+        },
+        "sections": {
+          "time_triggers": {
+            "name": "Trigger: time",
+            "description": "Fixed times or time helpers.",
+            "data": {
+              "morning_time": "At a fixed time",
+              "morning_time_free": "At a fixed time on free days",
+              "morning_time_helper": "Trigger time from helper",
+              "morning_time_helper_free": "Time helper on free days"
+            },
+            "data_description": {
+              "morning_time": "Opens daily at this time.",
+              "morning_time_free": "Only with a workday sensor (section 'Evening: closing'). Replaces the fixed time on weekend days and holidays. Empty = no fixed time on those days.",
+              "morning_time_helper": "Time helper (input_datetime, time only). Opens at the helper's time.",
+              "morning_time_helper_free": "Only with a workday sensor. Time helper (time only) for weekend days and holidays. Empty = no helper on those days."
+            }
+          },
+          "helper_triggers": {
+            "name": "Trigger: schedule and helper",
+            "description": "Opens when the schedule ends or the night mode helper turns off.",
+            "data": {
+              "morning_schedule": "Schedule (opens when it ends)",
+              "morning_helper_off": "Open when night mode helper turns off"
+            },
+            "data_description": {
+              "morning_schedule": "Opens when the schedule turns off.",
+              "morning_helper_off": "Opens when the night mode helper from 'Evening: closing' turns off. A helper must be selected there."
+            }
+          },
+          "sun_triggers": {
+            "name": "Trigger: sun",
+            "description": "Sunrise with offset and lower limit.",
+            "data": {
+              "morning_sunrise": "At sunrise",
+              "sunrise_offset": "Sunrise offset (minutes)",
+              "morning_earliest": "Not before (sunrise)",
+              "morning_earliest_free": "Not before on free days (sunrise)"
+            },
+            "data_description": {
+              "morning_sunrise": "Opens at sunrise plus offset.",
+              "sunrise_offset": "Negative = before, positive = after. Only used with 'At sunrise'.",
+              "morning_earliest": "Only with 'At sunrise'. An earlier sunrise is postponed to this time.",
+              "morning_earliest_free": "Only with a workday sensor and 'At sunrise'. Replaces 'Not before' on weekend days and holidays. Empty = no lower limit then."
+            }
+          },
+          "opening": {
+            "name": "Condition",
+            "data": {
+              "morning_only_if_closed": "Only open if closed"
+            },
+            "data_description": {
+              "morning_only_if_closed": "Shutters you opened by hand beyond the vent position are left alone."
+            }
+          }
         }
       },
       "behavior": {
         "title": "Positions and windows",
         "description": "Positions, window logic, lockout protection, gnat mode and window-open notification.",
-        "data": {
-          "close_position": "Closed position (%)",
-          "vent_position": "Vent position (%)",
-          "open_position": "Open position (%)",
-          "window_follow": "React to window changes",
-          "open_as_tilt": "Treat open as tilted",
-          "restore_minutes": "Restore only within (minutes)",
-          "lockout_delay": "Lockout protection: delay after closing (seconds)",
-          "gnat_mode": "Gnat mode",
-          "gnat_exclude": "Gnat mode exceptions",
-          "notify_minutes": "Window open notification after (minutes)",
-          "notify_targets": "Companion app devices"
-        },
-        "data_description": {
-          "close_position": "0 = fully closed.",
-          "vent_position": "Position when the window is open or tilted.",
-          "open_position": "Target for morning opening and storm protection.",
-          "window_follow": "Window opens: shutter moves to vent position. Window closes: shutter moves back.",
-          "open_as_tilt": "Only with 'React to window changes'. By day the shutter otherwise opens fully when the window is fully open. At night the vent position always applies.",
-          "restore_minutes": "Only with 'React to window changes' and only by day (at night it always closes). 0 = unlimited.",
-          "lockout_delay": "Only used while the 'Lockout protection' switch is on. If a door or window is fully open, closing waits until it is shut and then this long. Also applies to moving back after ventilating. 0 = right after closing.",
-          "gnat_mode": "Turns off lights in the same area when a window opens after sunset. The area comes from the window contact.",
-          "gnat_exclude": "Only with gnat mode on. These lights stay on.",
-          "notify_minutes": "Phone notification when a window stays open that long. 0 = off. From 1 minute at least one device must be selected.",
-          "notify_targets": "The notification has a 'Close shutter' button and disappears when the window closes."
+        "sections": {
+          "positions": {
+            "name": "Positions",
+            "description": "Apply to all shutters of the group. Per-shutter deviations are set in the options under 'Positions per shutter'.",
+            "data": {
+              "close_position": "Closed position (%)",
+              "vent_position": "Vent position (%)",
+              "open_position": "Open position (%)"
+            },
+            "data_description": {
+              "close_position": "0 = fully closed.",
+              "vent_position": "Position when the window is open or tilted.",
+              "open_position": "Target for morning opening and storm protection."
+            }
+          },
+          "window": {
+            "name": "Window logic",
+            "data": {
+              "window_follow": "React to window changes",
+              "open_as_tilt": "Treat open as tilted",
+              "restore_minutes": "Restore only within (minutes)"
+            },
+            "data_description": {
+              "window_follow": "Window opens: shutter moves to vent position. Window closes: shutter moves back.",
+              "open_as_tilt": "Only with 'React to window changes'. By day the shutter otherwise opens fully when the window is fully open. At night the vent position always applies.",
+              "restore_minutes": "Only with 'React to window changes' and only by day (at night it always closes). 0 = unlimited."
+            }
+          },
+          "protection": {
+            "name": "Protection",
+            "description": "Lockout protection and manual operation.",
+            "data": {
+              "lockout_delay": "Lockout protection: delay after closing (seconds)",
+              "manual_minutes": "Respect manual operation (minutes)"
+            },
+            "data_description": {
+              "lockout_delay": "Only used while the 'Lockout protection' switch is on. If a door or window is fully open, closing waits until it is shut and then this long. Also applies to moving back after ventilating. 0 = right after closing.",
+              "manual_minutes": "If someone moves a shutter by hand or another automation does, the integration leaves it alone this long. Buttons and storm protection still work. 0 = off."
+            }
+          },
+          "gnat": {
+            "name": "Gnat mode",
+            "data": {
+              "gnat_mode": "Gnat mode",
+              "gnat_exclude": "Gnat mode exceptions"
+            },
+            "data_description": {
+              "gnat_mode": "Turns off lights in the same area when a window opens after sunset. The area comes from the window contact.",
+              "gnat_exclude": "Only with gnat mode on. These lights stay on."
+            }
+          },
+          "notify": {
+            "name": "Window open notification",
+            "data": {
+              "notify_minutes": "Window open notification after (minutes)",
+              "notify_targets": "Companion app devices"
+            },
+            "data_description": {
+              "notify_minutes": "Phone notification when a window stays open that long. 0 = off. From 1 minute at least one device must be selected.",
+              "notify_targets": "The notification has a 'Close shutter' button and disappears when the window closes."
+            }
+          }
         }
       },
       "extras": {
@@ -340,6 +595,27 @@
           "pause_mode": "Only used with pause helpers.",
           "wind_entity": "For storm protection. For weather entities the wind speed is used.",
           "wind_threshold": "Only used with a wind source. Compared raw with its value; the unit must match."
+        }
+      },
+      "positions": {
+        "title": "Positions per shutter",
+        "description": "Select the shutter whose positions should differ from the group.",
+        "data": {
+          "cover": "Shutter"
+        }
+      },
+      "cover_positions": {
+        "title": "Positions for {cover}",
+        "description": "Empty fields use the group value (closed {group_close} %, vent {group_vent} %, open {group_open} %). Clearing all fields removes the deviation.",
+        "data": {
+          "close": "Closed position (%)",
+          "vent": "Vent position (%)",
+          "open": "Open position (%)"
+        },
+        "data_description": {
+          "close": "Empty = group value.",
+          "vent": "Empty = group value.",
+          "open": "Empty = group value."
         }
       }
     },
@@ -374,10 +650,14 @@
       "workday_needed_for_morning": "'Morning opening' uses times for free days. Select a workday sensor or clear the free-day fields there.",
       "not_workday_sensor": "This is not a sensor of the Workday integration. Please select the Workday sensor.",
       "unknown": "Unexpected error: {error}. Your input was not saved. Details are in the log.",
-      "next_step_failed": "The next step “{step}” could not be opened: {error}. Your input on this page is saved."
+      "next_step_failed": "The next step “{step}” could not be opened: {error}. Your input on this page is saved.",
+      "section_errors": "Please check your input: {details}",
+      "copy_source_missing": "The selected group no longer exists. Please select another one or clear the field."
     },
     "abort": {
-      "form_build_failed": "The form “{step}” could not be opened: {error}. Please send the log excerpt to the developer."
+      "form_build_failed": "The form “{step}” could not be opened: {error}. Please send the log excerpt to the developer.",
+      "central_exists": "Central control is already set up.",
+      "already_configured": "Central control is already set up."
     }
   },
   "selector": {
@@ -407,6 +687,15 @@
       },
       "test_mode": {
         "name": "Test mode"
+      },
+      "all_enabled": {
+        "name": "Automation of all groups"
+      },
+      "all_vacation": {
+        "name": "Vacation mode of all groups"
+      },
+      "all_pause": {
+        "name": "Pause all groups"
       }
     },
     "button": {
@@ -415,6 +704,12 @@
       },
       "open_now": {
         "name": "Open now"
+      },
+      "close_all": {
+        "name": "Close all"
+      },
+      "open_all": {
+        "name": "Open all"
       }
     },
     "sensor": {
@@ -432,6 +727,29 @@
       },
       "last_run": {
         "name": "Last run"
+      },
+      "pause_until": {
+        "name": "Paused until"
+      },
+      "moves": {
+        "name": "Moves {cover}",
+        "state_attributes": {
+          "cover": {
+            "name": "Shutter"
+          },
+          "today": {
+            "name": "Today"
+          },
+          "manual_total": {
+            "name": "Manual total"
+          },
+          "manual_today": {
+            "name": "Manual today"
+          },
+          "manual_override_until": {
+            "name": "Manual operation until"
+          }
+        }
       },
       "next_close": {
         "name": "Next closing",
@@ -489,6 +807,40 @@
           }
         }
       }
+    }
+  },
+  "services": {
+    "pause": {
+      "name": "Pause",
+      "description": "Pauses a shutter group, or all groups via central control, for a duration. Afterwards everything continues by itself. Storm protection and buttons keep working.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Shutter group or central control."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long to pause."
+        }
+      }
+    },
+    "resume": {
+      "name": "End pause",
+      "description": "Ends a pause with duration early. A night mode turned on in the meantime is caught up.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Shutter group or central control."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "The entry “{entry}” does not belong to Extended ShutterControl."
+    },
+    "entry_not_loaded": {
+      "message": "The entry “{entry}” is not loaded."
     }
   },
   "issues": {

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "extended_shuttercontrol"
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 PUBLISHER = "DS16Labs"
 EVENT_FINISHED = f"{DOMAIN}_finished"
 EVENT_STORM = f"{DOMAIN}_storm"
@@ -58,6 +58,12 @@ CONF_OPEN_AS_TILT = "open_as_tilt"
 CONF_WINDOW_FOLLOW = "window_follow"
 CONF_RESTORE_MINUTES = "restore_minutes"
 CONF_LOCKOUT_DELAY = "lockout_delay"
+CONF_MANUAL_MINUTES = "manual_minutes"
+CONF_COVER_POSITIONS = "cover_positions"  # {cover: {"close"|"vent"|"open": int}}
+
+# Eintragstyp Zentrale Steuerung (entry.data)
+DATA_CENTRAL = "central"
+POS_KEYS = ("close", "vent", "open")
 CONF_GNAT_MODE = "gnat_mode"
 CONF_GNAT_EXCLUDE = "gnat_exclude"
 CONF_NOTIFY_MINUTES = "notify_minutes"
@@ -92,6 +98,7 @@ DEFAULTS: dict = {
     CONF_WINDOW_FOLLOW: True,
     CONF_RESTORE_MINUTES: 0,
     CONF_LOCKOUT_DELAY: 10,
+    CONF_MANUAL_MINUTES: 0,
     CONF_GNAT_MODE: False,
     CONF_NOTIFY_MINUTES: 0,
     CONF_AWAY_AS_VACATION: True,

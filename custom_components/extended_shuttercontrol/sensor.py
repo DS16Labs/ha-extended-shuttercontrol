@@ -1,4 +1,4 @@
-"""Sensoren: Status, letzter Lauf, naechstes Schliessen und naechstes Oeffnen."""
+"""Sensoren: Status, letzter Lauf, naechstes Schliessen und Oeffnen, Pause und Fahrten je Rollladen."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import ShutterConfigEntry
 from . import const as k
+from .central import CentralController
 from .controller import ShutterController
 from .entity import ShutterEntity
 
@@ -32,6 +33,8 @@ def _status_attrs(c: ShutterController) -> dict[str, Any]:
         "night_active": c.night_active,
         "vacation_mode": c.vacation_mode(),
         "paused": c.paused,
+        "pause_until": c.effective_pause_until,
+        "manual_override": c.manual_overrides(),
         "storm_active": c.storm_active,
         "lockout_waiting": c.lockout_waiting,
         "unavailable_contacts": c.unavailable_contacts(),
@@ -43,7 +46,7 @@ def _status_attrs(c: ShutterController) -> dict[str, Any]:
 
 def _next_attrs(phase: str) -> Callable[[ShutterController], dict[str, Any]]:
     def attrs(c: ShutterController) -> dict[str, Any]:
-        event = c.next_events[phase] if c.enabled else None
+        event = c.next_events[phase] if c.automation_on else None
         day_type = None
         if event is not None and c.uses_daytypes:
             day_type = "free" if event.free else "workday"
@@ -60,8 +63,8 @@ def _next_attrs(phase: str) -> Callable[[ShutterController], dict[str, Any]]:
 class ShutterSensorDescription(SensorEntityDescription):
     """Beschreibung eines Sensors mit Wert- und Attributfunktion."""
 
-    value_fn: Callable[[ShutterController], str | datetime | None]
-    attrs_fn: Callable[[ShutterController], dict[str, Any]] | None = None
+    value_fn: Callable[[Any], str | datetime | None]
+    attrs_fn: Callable[[Any], dict[str, Any]] | None = None
 
 
 SENSORS: tuple[ShutterSensorDescription, ...] = (
@@ -88,6 +91,12 @@ SENSORS: tuple[ShutterSensorDescription, ...] = (
         attrs_fn=_next_attrs(k.PHASE_MORNING),
     ),
     ShutterSensorDescription(
+        key="pause_until",
+        translation_key="pause_until",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: c.effective_pause_until,
+    ),
+    ShutterSensorDescription(
         key="last_run",
         translation_key="last_run",
         device_class=SensorDeviceClass.TIMESTAMP,
@@ -97,10 +106,26 @@ SENSORS: tuple[ShutterSensorDescription, ...] = (
 )
 
 
+CENTRAL_SENSORS: tuple[ShutterSensorDescription, ...] = (
+    ShutterSensorDescription(
+        key="pause_until",
+        translation_key="pause_until",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: c.pause_until if c.pause_active else None,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: ShutterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    async_add_entities(ShutterSensor(entry.runtime_data, description) for description in SENSORS)
+    controller = entry.runtime_data
+    if isinstance(controller, CentralController):
+        async_add_entities(ShutterSensor(controller, description) for description in CENTRAL_SENSORS)
+        return
+    entities: list[SensorEntity] = [ShutterSensor(controller, description) for description in SENSORS]
+    entities.extend(MovesSensor(controller, cover_id) for cover_id in controller.covers())
+    async_add_entities(entities)
 
 
 class ShutterSensor(ShutterEntity, SensorEntity):
@@ -121,3 +146,25 @@ class ShutterSensor(ShutterEntity, SensorEntity):
         if self.entity_description.attrs_fn is None:
             return None
         return self.entity_description.attrs_fn(self.controller)
+
+
+class MovesSensor(ShutterEntity, SensorEntity):
+    """Anzahl der Fahrten, die die Integration bei einem Rollladen ausgeloest hat."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+
+    def __init__(self, controller: ShutterController, cover_id: str) -> None:
+        super().__init__(controller, "moves")
+        self.cover_id = cover_id
+        self._attr_unique_id = f"{controller.entry.entry_id}_moves_{cover_id}"
+        state = controller.hass.states.get(cover_id)
+        self._attr_translation_placeholders = {"cover": state.name if state is not None else cover_id}
+
+    @property
+    def native_value(self) -> int:
+        return self.controller.count_value(self.cover_id)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"cover": self.cover_id, **self.controller.count_attrs(self.cover_id)}

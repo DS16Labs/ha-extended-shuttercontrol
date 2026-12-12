@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+from collections import deque
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -23,7 +24,7 @@ from homeassistant.const import (
     SUN_EVENT_SUNRISE,
     SUN_EVENT_SUNSET,
 )
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Context, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -60,13 +61,14 @@ _INVALID = (STATE_UNAVAILABLE, STATE_UNKNOWN)
 _RANK = {"closed": 0, "tilted": 1, "open": 2}
 DAYTYPE_DAYS = 4  # so viele Tage ab heute wird die Tagesart vorab abgefragt
 CONTACT_GRACE_SECONDS = 120  # so lange darf ein Fensterkontakt ausfallen, bevor ein Reparaturhinweis erscheint
+EXPECT_SECONDS = 180  # so lange gelten Positionsaenderungen nach einem eigenen Fahrbefehl als eigene Fahrt
 
 # Texte fuer das Logbuch
 _REASONS = {
     "sunset": "Sonnenuntergang", "elevation": "Sonnenhöhe", "lux": "Helligkeit", "fixed_time": "feste Uhrzeit",
     "time_helper": "Zeit-Helfer", "schedule": "Zeitplan", "schedule_end": "Ende des Zeitplans",
     "helper": "Nachtmodus-Helfer", "helper_off": "Nachtmodus-Helfer aus", "latest": "Spätestens",
-    "sunrise": "Sonnenaufgang", "manual": "Button", "resume": "Ende der Pause",
+    "sunrise": "Sonnenaufgang", "manual": "Button", "resume": "Ende der Pause", "central": "Zentrale Steuerung",
 }
 
 # Felder je Phase und Tagesart: (Arbeitstag, freier Tag)
@@ -171,6 +173,16 @@ class ShutterController:
         self._free: dict[date, bool] = {}  # Tagesart-Zwischenspeicher: True = freier Tag
         self._daytype_warned: date | None = None
         self._contact_unsub: CALLBACK_TYPE | None = None
+        # Pause mit Dauer
+        self.pause_until: datetime | None = None
+        self._pause_unsub: CALLBACK_TYPE | None = None
+        self._was_paused = False
+        # Handbetrieb: eigene Befehle erkennen, Sperre je Rollladen, Zaehler
+        self._contexts: deque[str] = deque(maxlen=200)
+        self._expect: dict[str, tuple[int, datetime]] = {}
+        self._manual: dict[str, datetime] = {}
+        self._manual_unsub: CALLBACK_TYPE | None = None
+        self.counts: dict[str, dict[str, Any]] = {}
         self._store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, store_key(entry.entry_id))
 
     # ------------------------------------------------------------------ Basis
@@ -185,13 +197,42 @@ class ShutterController:
         return list(self.options.get(k.CONF_WINDOW_SENSORS) or [])
 
     @property
-    def paused(self) -> bool:
+    def central(self) -> Any:
+        """Zentrale Steuerung, falls eingerichtet und geladen."""
+        return self.hass.data.get(DOMAIN, {}).get(k.DATA_CENTRAL)
+
+    @property
+    def automation_on(self) -> bool:
+        """Eigener Schalter Automatik und der Schalter der Zentrale."""
+        central = self.central
+        return self.enabled and (central is None or central.enabled)
+
+    @property
+    def pause_active(self) -> bool:
+        return self.pause_until is not None and dt_util.utcnow() < self.pause_until
+
+    @property
+    def effective_pause_until(self) -> datetime | None:
+        """Ende der Pause mit Dauer (eigene oder die der Zentrale, das spaetere)."""
+        central = self.central
+        ends = [t for t in (self.pause_until, central.pause_until if central is not None else None)
+                if t is not None and t > dt_util.utcnow()]
+        return max(ends) if ends else None
+
+    @property
+    def _helper_paused(self) -> bool:
         o = self.options
         entities = o.get(k.CONF_PAUSE_ENTITIES) or []
         if not entities:
             return False
         want = STATE_ON if o[k.CONF_PAUSE_MODE] == "on" else STATE_OFF
         return all((st := self.hass.states.get(e)) is not None and st.state == want for e in entities)
+
+    @property
+    def paused(self) -> bool:
+        """Pause per Helfer, per Aktion mit Dauer oder ueber die Zentrale."""
+        central = self.central
+        return self._helper_paused or self.pause_active or bool(central is not None and central.paused)
 
     def _wind_of(self, state: Any) -> float:
         if state is None or state.state in _INVALID:
@@ -223,7 +264,7 @@ class ShutterController:
             return k.STATUS_PAUSED
         if self.status == k.STATUS_IDLE and self._pending:
             return k.STATUS_LOCKOUT
-        if self.status == k.STATUS_IDLE and not self.enabled:
+        if self.status == k.STATUS_IDLE and not self.automation_on:
             return k.STATUS_INACTIVE
         return self.status
 
@@ -235,14 +276,15 @@ class ShutterController:
         return any((st := self.hass.states.get(e)) is not None and st.state == STATE_HOME for e in entities)
 
     def vacation_mode(self) -> bool:
-        if self.vacation:
+        central = self.central
+        if self.vacation or (central is not None and central.vacation):
             return True
         o = self.options
         return bool(o[k.CONF_AWAY_AS_VACATION] and o.get(k.CONF_PRESENCE_ENTITIES) and not self.anyone_home)
 
     def next_time(self, phase: str) -> datetime | None:
         """Naechster vorhersehbarer Zeitpunkt fuer Schliessen oder Oeffnen (fuer die Sensoren)."""
-        if not self.enabled:
+        if not self.automation_on:
             return None
         event = self.next_events[phase]
         return event.when if event else None
@@ -270,6 +312,11 @@ class ShutterController:
         await self._async_load()
         o = self.options
         h = self.hass
+        h.data.setdefault(DOMAIN, {}).setdefault("groups", {})[self.entry.entry_id] = self
+        self._track(self.covers(), self._handle_cover)
+        self._schedule_pause_end()
+        self._schedule_manual_end()
+        self._was_paused = self.paused
 
         if o[k.CONF_TRIGGER_SUNSET]:
             self._unsubs.append(
@@ -330,13 +377,16 @@ class ShutterController:
 
     @callback
     def async_stop(self) -> None:
+        groups = self.hass.data.get(DOMAIN, {}).get("groups", {})
+        if groups.get(self.entry.entry_id) is self:
+            groups.pop(self.entry.entry_id)
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
         for unsub in self._postponed.values():
             unsub()
         self._postponed.clear()
-        for attr in ("_timer_unsub", "_notice_unsub", "_lockout_unsub", "_contact_unsub"):
+        for attr in ("_timer_unsub", "_notice_unsub", "_lockout_unsub", "_contact_unsub", "_pause_unsub", "_manual_unsub"):
             if (unsub := getattr(self, attr)) is not None:
                 unsub()
                 setattr(self, attr, None)
@@ -370,6 +420,14 @@ class ShutterController:
         if self._last:
             self.last_run = max(self._last.values())
         self.last_reason = data.get("last_reason")
+        if (raw := data.get("pause_until")) and (parsed := dt_util.parse_datetime(raw)) and parsed > dt_util.utcnow():
+            self.pause_until = parsed
+        covers = set(self.covers())
+        now = dt_util.utcnow()
+        for cover, raw in (data.get("manual") or {}).items():
+            if cover in covers and (parsed := dt_util.parse_datetime(raw)) and parsed > now:
+                self._manual[cover] = parsed
+        self.counts = {c: dict(v) for c, v in (data.get("counts") or {}).items() if c in covers}
         sun = self.hass.states.get(SUN)
         if data.get("night_active") and (sun is None or sun.state == "below_horizon"):
             self.night_active = True
@@ -389,6 +447,9 @@ class ShutterController:
                 "restore": {c: [o, t.isoformat(), g] for c, (o, t, g) in self._restore.items()},
                 "pending": sorted(self._pending),
                 "pending_force": self._pending_force,
+                "pause_until": self.pause_until.isoformat() if self.pause_until else None,
+                "manual": {c: t.isoformat() for c, t in self._manual.items()},
+                "counts": self.counts,
             },
             1,
         )
@@ -398,6 +459,12 @@ class ShutterController:
         entities = {e: (st.as_dict() if (st := self.hass.states.get(e)) else None) for e in self.covers() + self.windows()}
         return {
             "enabled": self.enabled,
+            "automation_on": self.automation_on,
+            "central": self.central is not None,
+            "pause_until": self.pause_until.isoformat() if self.pause_until else None,
+            "manual_override": self.manual_overrides(),
+            "counts": self.counts,
+            "cover_positions": {c: self._positions(c) for c in self.covers()},
             "vacation": self.vacation,
             "vacation_mode": self.vacation_mode(),
             "lockout": self.lockout,
@@ -438,6 +505,63 @@ class ShutterController:
         sondern sobald das Fenster zu ist (dann ohne Wartezeit)."""
         self.lockout = value
         self._notify()
+
+    @callback
+    def async_pause_for(self, duration: timedelta) -> None:
+        """Pause fuer eine Dauer (Aktion pause). Danach laeuft alles von selbst weiter."""
+        self.pause_until = dt_util.utcnow() + duration
+        self._log(f"Pausiert bis {dt_util.as_local(self.pause_until):%d.%m. %H:%M} Uhr.", raw=True)
+        self._schedule_pause_end()
+        self._save()
+        self._check_pause_transition()
+
+    @callback
+    def async_resume(self) -> None:
+        """Pause mit Dauer vorzeitig beenden (Aktion resume)."""
+        if self.pause_until is None:
+            return
+        self.pause_until = None
+        self._schedule_pause_end()
+        self._log("Pause beendet.", raw=True)
+        self._save()
+        self._check_pause_transition()
+
+    @callback
+    def _schedule_pause_end(self) -> None:
+        if self._pause_unsub is not None:
+            self._pause_unsub()
+            self._pause_unsub = None
+        if self.pause_until is None:
+            return
+
+        @callback
+        def _end(_now: datetime) -> None:
+            self._pause_unsub = None
+            self.pause_until = None
+            self._log("Pause abgelaufen.", raw=True)
+            self._save()
+            self._check_pause_transition()
+
+        self._pause_unsub = async_track_point_in_time(self.hass, _end, self.pause_until)
+
+    @callback
+    def on_central_changed(self) -> None:
+        """Die Zentrale hat Automatik, Urlaub oder Pause geaendert."""
+        self._reschedule()
+        self._check_pause_transition()
+
+    @callback
+    def _check_pause_transition(self) -> None:
+        """Beim Ende einer Pause einen inzwischen aktiven Nachtmodus nachholen."""
+        now_paused = self.paused
+        was_paused, self._was_paused = self._was_paused, now_paused
+        self._notify()
+        if not was_paused or now_paused or not self.automation_on:
+            return
+        helper = self.options.get(k.CONF_EVENING_HELPER)
+        st = self.hass.states.get(helper) if helper else None
+        if st is not None and st.state == STATE_ON:
+            self._spawn(self.async_trigger(k.PHASE_EVENING, "resume", dynamic=False), "resume")
 
     @callback
     def async_set_test_mode(self, value: bool) -> None:
@@ -751,7 +875,7 @@ class ShutterController:
 
     async def async_trigger(self, phase: str, reason: str, *, dynamic: bool) -> None:
         """Ausloeser verarbeiten. Dynamische Ausloeser laufen hoechstens einmal pro Phase und Tag."""
-        if not self.enabled:
+        if not self.automation_on:
             return
         if self.paused:
             _LOGGER.debug("Pausiert, Ausloeser %s/%s ignoriert", phase, reason)
@@ -797,10 +921,13 @@ class ShutterController:
         supports = bool(state.attributes.get("supported_features", 0) & CoverEntityFeature.SET_POSITION)
         return _Info(supports, state.attributes.get(ATTR_CURRENT_POSITION), state.state)
 
-    def _positions(self) -> tuple[int, int, int]:
+    def _positions(self, cover_id: str | None = None) -> tuple[int, int, int]:
+        """Geschlossen, Lueftung, Geoeffnet. Abweichende Werte je Rollladen ersetzen die der Gruppe."""
         o = self.options
-        close, vent, open_ = int(o[k.CONF_CLOSE_POSITION]), int(o[k.CONF_VENT_POSITION]), int(o[k.CONF_OPEN_POSITION])
-        return close, max(close, vent), max(vent, open_)
+        own = (o.get(k.CONF_COVER_POSITIONS) or {}).get(cover_id) or {} if cover_id else {}
+        close = int(own.get("close", o[k.CONF_CLOSE_POSITION]))
+        vent = max(close, int(own.get("vent", o[k.CONF_VENT_POSITION])))
+        return close, vent, max(vent, int(own.get("open", o[k.CONF_OPEN_POSITION])))
 
     def unavailable_contacts(self) -> list[str]:
         return [e for e in self.windows() if (st := self.hass.states.get(e)) is None or st.state in _INVALID]
@@ -830,8 +957,8 @@ class ShutterController:
                 worst = value
         return worst
 
-    def _needs_closing(self, info: _Info) -> bool:
-        close, _, _ = self._positions()
+    def _needs_closing(self, info: _Info, cover_id: str) -> bool:
+        close, _, _ = self._positions(cover_id)
         if info.current is not None:
             return info.current > close + TOL
         return info.state != "closed"
@@ -840,14 +967,14 @@ class ShutterController:
         info = self._cover_info(cover_id)
         if info is None:
             return _Plan(None, "unavailable")
-        close, vent, _ = self._positions()
+        close, vent, _ = self._positions(cover_id)
         if window in ("open", "tilted"):
             if not info.supports:
                 return _Plan(None, "window_open_no_position")
             if info.current is not None and abs(info.current - vent) <= TOL:
                 return _Plan(None, "already_ventilating", True)
             return _Plan(vent, "ventilation", True, info.supports)
-        if not self._needs_closing(info):
+        if not self._needs_closing(info, cover_id):
             return _Plan(None, "already_closed")
         return _Plan(close, "closed", False, info.supports)
 
@@ -855,7 +982,7 @@ class ShutterController:
         info = self._cover_info(cover_id)
         if info is None:
             return _Plan(None, "unavailable")
-        close, vent, open_ = self._positions()
+        close, vent, open_ = self._positions(cover_id)
         if info.current is not None:
             if info.current >= open_ - TOL:
                 return _Plan(None, "already_open")
@@ -889,7 +1016,7 @@ class ShutterController:
                     _LOGGER.info("Urlaubsmodus: Start in %.0f Sekunden", delay)
                     self._set_status(k.STATUS_WAITING)
                     await asyncio.sleep(delay)
-                    if self.storm_active or self.paused or not self.enabled:
+                    if self.storm_active or self.paused or not self.automation_on:
                         _LOGGER.info("Lauf %s/%s nach Verzoegerung abgebrochen (Sturm, Pause oder Automatik aus)", phase, reason)
                         self._log(f"{title} ({reason_text(reason)}) abgebrochen: Sturmschutz, Pause oder Automatik aus.")
                         return
@@ -903,9 +1030,14 @@ class ShutterController:
                 window = self._window_state(vacation) if phase == k.PHASE_EVENING else "closed"
                 moves: list[tuple[str, int]] = []
                 for cover_id in self.covers():
+                    if self._blocked(cover_id):
+                        if not force:
+                            result["skipped"][cover_id] = "manual_override"
+                            continue
+                        self._clear_manual([cover_id])  # Button: bewusster Befehl hebt den Handbetrieb auf
                     if phase == k.PHASE_EVENING and window == "open" and self.lockout:
                         info = self._cover_info(cover_id)
-                        if info is not None and self._needs_closing(info):
+                        if info is not None and self._needs_closing(info, cover_id):
                             self._pending.add(cover_id)  # Aussperrsicherung: wartet auf das Fenster
                             self._pending_force = self._pending_force or force
                             result["lockout_waiting"].append(cover_id)
@@ -914,7 +1046,7 @@ class ShutterController:
                         continue
                     plan = self._plan_evening(cover_id, window) if phase == k.PHASE_EVENING else self._plan_morning(cover_id)
                     if plan.ventilation:
-                        self._restore[cover_id] = (None, now, plan.target if plan.target is not None else self._positions()[1])
+                        self._restore[cover_id] = (None, now, plan.target if plan.target is not None else self._positions(cover_id)[1])
                     if plan.target is None:
                         result["skipped"][cover_id] = plan.reason
                         continue
@@ -930,6 +1062,9 @@ class ShutterController:
                     parts.append(f"wartet auf geschlossenes Fenster: {names}")
                 if result["failed"]:
                     parts.append("fehlgeschlagen: " + ", ".join(self._name(c) for c in result["failed"]))
+                manual = [c for c, why in result["skipped"].items() if why == "manual_override"]
+                if manual:
+                    parts.append("Handbetrieb, nicht bewegt: " + ", ".join(self._name(c) for c in manual))
                 day = " an freiem Tag" if result["free_day"] else ""
                 self._log(f"{title} ({reason_text(reason)}{day}): " + ("; ".join(parts) if parts else "nichts zu tun") + ".")
             finally:
@@ -956,11 +1091,16 @@ class ShutterController:
         else:
             service, data = "set_cover_position", {ATTR_ENTITY_ID: cover_id, ATTR_POSITION: target}
         if not self.test_mode:
+            context = Context()
+            self._contexts.append(context.id)
+            self._expect[cover_id] = (target, dt_util.utcnow() + timedelta(seconds=EXPECT_SECONDS))
             try:
-                await self.hass.services.async_call("cover", service, data, blocking=False)
+                await self.hass.services.async_call("cover", service, data, blocking=False, context=context)
             except (HomeAssistantError, vol.Invalid) as err:
                 _LOGGER.warning("Rollladen %s konnte nicht gefahren werden: %s", cover_id, err)
+                self._expect.pop(cover_id, None)
                 return False
+            self._count(cover_id, "auto")
         if moves is not None:
             moves.append((cover_id, target))
         return True
@@ -996,14 +1136,16 @@ class ShutterController:
         window = self._window_state(vacation)
         if window == "open":
             return  # wieder geoeffnet oder Kontakt ohne Auskunft: weiter warten
-        gate = self.enabled and not self.paused
+        gate = self.automation_on and not self.paused
         if self._pending and (gate or self._pending_force):
             now = dt_util.utcnow()
             moves: list[tuple[str, int]] = []
             for cover_id in sorted(self._pending):
+                if self._blocked(cover_id) and not self._pending_force:
+                    continue
                 plan = self._plan_evening(cover_id, window)
                 if plan.ventilation:  # Fenster jetzt gekippt: Lueftung merken
-                    self._restore[cover_id] = (None, now, plan.target if plan.target is not None else self._positions()[1])
+                    self._restore[cover_id] = (None, now, plan.target if plan.target is not None else self._positions(cover_id)[1])
                 if plan.target is not None:
                     await self._async_move(cover_id, plan.target, plan.supports, moves=moves)
             self._pending.clear()
@@ -1061,7 +1203,7 @@ class ShutterController:
         vacation = self.vacation_mode()
         safe = self._window_state(vacation)  # Kontakt ohne Auskunft = offen
         real = self._window_state(vacation, unavailable_open=False)
-        gate = self.enabled and not self.paused
+        gate = self.automation_on and not self.paused
         if real == "closed":
             self._cancel_notice()
         if safe == "open":
@@ -1082,15 +1224,15 @@ class ShutterController:
 
     async def _async_window_opened(self, window: str) -> None:
         o = self.options
-        _, vent, open_ = self._positions()
         if o[k.CONF_WINDOW_FOLLOW] and not self.storm_active:
             fully = window == "open" and not self.night_active
-            target = open_ if fully else vent
             now = dt_util.utcnow()
             moves: list[tuple[str, int]] = []
             for cover_id in self.covers():
-                if cover_id in self._pending:
-                    continue  # wartet auf das Schliessen, steht noch oben
+                if cover_id in self._pending or self._blocked(cover_id):
+                    continue  # wartet auf das Schliessen oder steht im Handbetrieb
+                _, vent, open_ = self._positions(cover_id)
+                target = open_ if fully else vent
                 info = self._cover_info(cover_id)
                 if info is None or not info.supports or info.current is None:
                     continue
@@ -1109,15 +1251,15 @@ class ShutterController:
         """Nach dem Schliessen des Fensters in die Ausgangsposition (nachts: geschlossen) zurueckfahren."""
         if self.storm_active:
             return
-        close, _, _ = self._positions()
         minutes = int(self.options[k.CONF_RESTORE_MINUTES])
         now = dt_util.utcnow()
         moves: list[tuple[str, int]] = []
         for cover_id, (orig, ts, target) in list(self._restore.items()):
             del self._restore[cover_id]
             info = self._cover_info(cover_id)
-            if info is None or not info.supports:
+            if info is None or not info.supports or self._blocked(cover_id):
                 continue
+            close, _, _ = self._positions(cover_id)
             if not self.night_active and minutes and now - ts > timedelta(minutes=minutes):
                 continue
             desired = close if (self.night_active or orig is None) else orig
@@ -1243,13 +1385,13 @@ class ShutterController:
         if self.storm_active:
             _LOGGER.info("Sturmschutz aktiv, Schliessen per Benachrichtigung ignoriert")
             return
-        close, _, _ = self._positions()
         self._clear_pending()
+        self._clear_manual(self.covers())  # bewusster Befehl hebt den Handbetrieb auf
         moves: list[tuple[str, int]] = []
         for cover_id in self.covers():
             info = self._cover_info(cover_id)
             if info is not None:
-                await self._async_move(cover_id, close, info.supports, moves=moves)
+                await self._async_move(cover_id, self._positions(cover_id)[0], info.supports, moves=moves)
         self._log(f"Per Benachrichtigung geschlossen: {self._moves_text(moves) or 'nichts zu tun'}.")
         self._save()
         self._notify()
@@ -1257,17 +1399,12 @@ class ShutterController:
     # ----------------------------------------------------- Pause und Sturm
     @callback
     def _handle_pause(self, event: Event[EventStateChangedData]) -> None:
-        self._notify()
-        helper = self.options.get(k.CONF_EVENING_HELPER)
-        st = self.hass.states.get(helper) if helper else None
-        if not self.paused and self.enabled and st is not None and st.state == STATE_ON:
-            # Nachtmodus wurde waehrend der Pause aktiviert: nachholen
-            self._spawn(self.async_trigger(k.PHASE_EVENING, "resume", dynamic=False), "resume")
+        self._check_pause_transition()
 
     @callback
     def _handle_wind(self, event: Event[EventStateChangedData]) -> None:
         self._notify()
-        if not self.enabled:
+        if not self.automation_on:
             return
         threshold = float(self.options[k.CONF_WIND_THRESHOLD])
         if self._wind_of(event.data["old_state"]) < threshold <= self._wind_of(event.data["new_state"]):
@@ -1275,9 +1412,7 @@ class ShutterController:
 
     async def _async_storm(self) -> None:
         """Sturmschutz: hat Vorrang vor Pause, Aussperrsicherung und allem anderen."""
-        close, _, open_ = self._positions()
         raise_up = self.options[k.CONF_STORM_MODE] == "raise"
-        target = open_ if raise_up else close
         self._clear_pending()
         moved: list[str] = []
         moves: list[tuple[str, int]] = []
@@ -1286,6 +1421,8 @@ class ShutterController:
             if info is None:
                 continue
             self._restore.pop(cover_id, None)
+            close, _, open_ = self._positions(cover_id)
+            target = open_ if raise_up else close
             if info.current is not None and abs(info.current - target) <= TOL:
                 continue
             if await self._async_move(cover_id, target, info.supports, opening=raise_up, moves=moves):
@@ -1297,3 +1434,121 @@ class ShutterController:
             k.EVENT_STORM,
             {"entry_id": self.entry.entry_id, "name": self.entry.title, "moved": moved, "mode": "raise" if raise_up else "close"},
         )
+
+    # ---------------------------------------------------- Handbetrieb und Zaehler
+    def manual_overrides(self) -> dict[str, str]:
+        now = dt_util.utcnow()
+        return {c: dt_util.as_local(t).isoformat() for c, t in self._manual.items() if t > now}
+
+    def _blocked(self, cover_id: str) -> bool:
+        until = self._manual.get(cover_id)
+        return until is not None and dt_util.utcnow() < until
+
+    @callback
+    def _handle_cover(self, event: Event[EventStateChangedData]) -> None:
+        """Positionsaenderung eines Rollladens: eigene Fahrt oder Handbetrieb?"""
+        old, new = event.data["old_state"], event.data["new_state"]
+        if old is None or new is None or old.state in _INVALID or new.state in _INVALID:
+            return
+        cover_id = event.data["entity_id"]
+        old_pos = old.attributes.get(ATTR_CURRENT_POSITION)
+        new_pos = new.attributes.get(ATTR_CURRENT_POSITION)
+        if old_pos is not None and new_pos is not None:
+            if abs(new_pos - old_pos) <= TOL:
+                return
+        elif not (new.state in ("open", "closed") and new.state != old.state):
+            return
+        if self._is_own_move(cover_id, new, new_pos):
+            return
+        self._on_manual(cover_id)
+
+    def _is_own_move(self, cover_id: str, new: Any, new_pos: int | None) -> bool:
+        """Eigene Fahrt: Kontext des eigenen Befehls oder Stand waehrend einer laufenden eigenen Fahrt.
+
+        Eine Fahrt gilt als laufend, bis das Ziel erreicht ist, hoechstens EXPECT_SECONDS lang. Viele
+        Rollladen-Integrationen melden Zwischenstaende ohne den Kontext des Befehls.
+        """
+        expected = self._expect.get(cover_id)
+        reached = expected is not None and (
+            (new_pos is not None and abs(new_pos - expected[0]) <= TOL)
+            or (new_pos is None and new.state == ("open" if expected[0] > 0 else "closed"))
+        )
+        if reached:
+            self._expect.pop(cover_id, None)
+        context = getattr(new, "context", None)
+        if context is not None and (context.id in self._contexts or context.parent_id in self._contexts):
+            return True
+        if expected is None:
+            return False
+        if reached or dt_util.utcnow() < expected[1]:
+            return True
+        self._expect.pop(cover_id, None)
+        return False
+
+    @callback
+    def _on_manual(self, cover_id: str) -> None:
+        self._count(cover_id, "manual")
+        self._restore.pop(cover_id, None)
+        self._pending.discard(cover_id)
+        minutes = int(self.options[k.CONF_MANUAL_MINUTES])
+        if minutes > 0:
+            until = dt_util.utcnow() + timedelta(minutes=minutes)
+            self._manual[cover_id] = until
+            self._schedule_manual_end()
+            self._log(
+                f"Handbetrieb erkannt: {self._name(cover_id)}. Die Automatik lässt ihn bis "
+                f"{dt_util.as_local(until):%H:%M} Uhr in Ruhe.", raw=True,
+            )
+        self._save()
+        self._notify()
+
+    @callback
+    def _clear_manual(self, covers: list[str]) -> None:
+        if any(self._manual.pop(c, None) is not None for c in list(covers)):
+            self._schedule_manual_end()
+            self._save()
+
+    @callback
+    def _schedule_manual_end(self) -> None:
+        if self._manual_unsub is not None:
+            self._manual_unsub()
+            self._manual_unsub = None
+        if self._manual:
+            self._manual_unsub = async_track_point_in_time(self.hass, self._manual_end, min(self._manual.values()))
+
+    @callback
+    def _manual_end(self, _now: datetime) -> None:
+        self._manual_unsub = None
+        limit = dt_util.utcnow() + timedelta(seconds=1)
+        ended = [c for c, t in self._manual.items() if t <= limit]
+        for cover_id in ended:
+            del self._manual[cover_id]
+        if ended:
+            self._log("Handbetrieb beendet: " + ", ".join(self._name(c) for c in ended)
+                      + ". Die Automatik steuert wieder ab dem nächsten Auslöser.", raw=True)
+            self._save()
+        self._schedule_manual_end()
+        self._notify()
+
+    def _count(self, cover_id: str, kind: str) -> None:
+        today = dt_util.now().date().isoformat()
+        entry = self.counts.setdefault(cover_id, {"auto": 0, "manual": 0, "auto_today": 0, "manual_today": 0, "day": today})
+        if entry.get("day") != today:
+            entry.update(auto_today=0, manual_today=0, day=today)
+        entry[kind] = entry.get(kind, 0) + 1
+        entry[f"{kind}_today"] = entry.get(f"{kind}_today", 0) + 1
+        self._save()
+        self._notify()
+
+    def count_value(self, cover_id: str) -> int:
+        return int(self.counts.get(cover_id, {}).get("auto", 0))
+
+    def count_attrs(self, cover_id: str) -> dict[str, Any]:
+        entry = self.counts.get(cover_id, {})
+        same_day = entry.get("day") == dt_util.now().date().isoformat()
+        return {
+            "today": entry.get("auto_today", 0) if same_day else 0,
+            "manual_total": entry.get("manual", 0),
+            "manual_today": entry.get("manual_today", 0) if same_day else 0,
+            "manual_override_until": self.manual_overrides().get(cover_id),
+        }

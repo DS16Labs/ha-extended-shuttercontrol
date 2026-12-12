@@ -1,4 +1,4 @@
-"""Buttons: Rolllaeden sofort schliessen oder oeffnen."""
+"""Buttons: Rolllaeden einer Gruppe oder aller Gruppen sofort schliessen oder oeffnen."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,6 +9,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import ShutterConfigEntry
 from .const import PHASE_EVENING, PHASE_MORNING
+from .central import CentralController
 from .controller import ShutterController
 from .entity import ShutterEntity
 
@@ -28,10 +29,18 @@ BUTTONS: tuple[ShutterButtonDescription, ...] = (
 )
 
 
+CENTRAL_BUTTONS: tuple[ShutterButtonDescription, ...] = (
+    ShutterButtonDescription(key="close_all", translation_key="close_all", phase=PHASE_EVENING),
+    ShutterButtonDescription(key="open_all", translation_key="open_all", phase=PHASE_MORNING),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: ShutterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    async_add_entities(RunButton(entry.runtime_data, description) for description in BUTTONS)
+    controller = entry.runtime_data
+    descriptions = CENTRAL_BUTTONS if isinstance(controller, CentralController) else BUTTONS
+    async_add_entities(RunButton(controller, description) for description in descriptions)
 
 
 class RunButton(ShutterEntity, ButtonEntity):
@@ -39,9 +48,12 @@ class RunButton(ShutterEntity, ButtonEntity):
 
     entity_description: ShutterButtonDescription
 
-    def __init__(self, controller: ShutterController, description: ShutterButtonDescription) -> None:
+    def __init__(self, controller: ShutterController | CentralController, description: ShutterButtonDescription) -> None:
         super().__init__(controller, description.key)
         self.entity_description = description
 
     async def async_press(self) -> None:
-        self.controller.async_run_now(self.entity_description.phase)
+        if isinstance(self.controller, CentralController):
+            self.controller.async_run_all(self.entity_description.phase)
+        else:
+            self.controller.async_run_now(self.entity_description.phase)

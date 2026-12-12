@@ -13,6 +13,6 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Shutter
     """Einstellungen und Laufzeitzustand. Enthaelt keine Zugangsdaten."""
     return {
         "version": VERSION,
-        "entry": {"title": entry.title, "version": entry.version, "options": dict(entry.options)},
+        "entry": {"title": entry.title, "version": entry.version, "data": dict(entry.data), "options": dict(entry.options)},
         "controller": entry.runtime_data.diagnostics(),
     }
